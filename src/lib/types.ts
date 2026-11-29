@@ -752,3 +752,36 @@ export interface UpdateDisclaimerTemplatePayload {
   content?: string;
   isActive?: boolean;
 }
+
+/** Sinkron dengan bookpedia-api `MonetizationSettingsResponseDto`. */
+export interface MonetizationSettings {
+  platformId: string;
+  enabled: boolean;
+  allowLibrarySubscription: boolean;
+  allowSeriesSubscription: boolean;
+  allowBookPurchase: boolean;
+  authorSharePercentage: number | null;
+  maxAuthorSharePercentage: number;
+  setup: {
+    ownerWalletReady: boolean;
+    tenantReady: boolean;
+    productReady: boolean;
+  };
+  summary: {
+    activePriceCount: number;
+    monetizedBookCount: number;
+    paidOrderCount: number;
+    grossPaidAmount: number;
+    authorPaidAmount: number;
+    stalePendingOrderCount: number;
+  };
+}
+
+/** Sinkron dengan bookpedia-api `UpdateMonetizationSettingsDto`. */
+export interface UpdateMonetizationSettingsInput {
+  enabled?: boolean;
+  allowLibrarySubscription?: boolean;
+  allowSeriesSubscription?: boolean;
+  allowBookPurchase?: boolean;
+  authorSharePercentage?: number;
+}

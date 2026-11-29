@@ -9,6 +9,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Heart,
+  BadgeDollarSign,
   History,
   LayoutDashboard,
   Library,
@@ -70,6 +71,7 @@ const NAV_GROUPS: NavGroup[] = [
     label: 'Pertumbuhan & Pendapatan',
     items: [
       { href: '/dashboard/wallet', label: 'Wallet Platform', icon: Wallet, ownerOnly: true },
+      { href: '/dashboard/monetization', label: 'Monetisasi', icon: BadgeDollarSign, ownerOnly: true },
       { href: '/dashboard/donations', label: 'Donasi Platform', icon: Heart },
       { href: '/dashboard/donations/history', label: 'Riwayat Donasi', icon: History },
     ],
