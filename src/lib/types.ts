@@ -27,6 +27,7 @@ export interface DonationSettings {
   enabled: boolean;
   title: string;
   description: string;
+  disclaimer: string;
   buttonLabel: string;
   locations: DonationLocation[];
   options: DonationOption[];

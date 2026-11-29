@@ -23,6 +23,7 @@ const EMPTY_SETTINGS: DonationSettings = {
   enabled: false,
   title: 'Dukung operasional platform ini',
   description: 'Donasi sukarela ini membantu biaya operasional platform.',
+  disclaimer: '',
   buttonLabel: 'Dukung platform',
   locations: [],
   options: [],
@@ -265,6 +266,18 @@ export default function DonationsSettingsPage() {
           <label className="block space-y-1.5">
             <span className="text-sm font-medium">Deskripsi</span>
             <textarea className="min-h-24 w-full rounded-md border bg-background px-3 py-2 text-sm" maxLength={500} value={settings.description} onChange={(event) => setSettings((current) => ({ ...current, description: event.target.value }))} />
+          </label>
+          <label className="block space-y-1.5">
+            <span className="text-sm font-medium">Disclaimer (opsional)</span>
+            <textarea
+              className="min-h-20 w-full rounded-md border bg-background px-3 py-2 text-sm"
+              maxLength={500}
+              value={settings.disclaimer}
+              onChange={(event) => setSettings((current) => ({ ...current, disclaimer: event.target.value }))}
+            />
+            <span className="block text-xs text-muted-foreground">
+              Ditampilkan di bawah deskripsi. Kosongkan agar disclaimer tidak tampil.
+            </span>
           </label>
           <label className="block space-y-1.5">
             <span className="text-sm font-medium">Label tombol</span>
