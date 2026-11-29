@@ -24,6 +24,8 @@ import { usePlatformContext } from '@/context/platform-context';
 import { apiClient } from '@/lib/api-client';
 import type { MonetizationSettings, UpdateMonetizationSettingsInput } from '@/lib/types';
 
+import { MonetizationOrdersCard } from './orders-card';
+
 interface FormState {
   enabled: boolean;
   allowLibrarySubscription: boolean;
@@ -363,6 +365,13 @@ export default function MonetizationPage() {
           )}
         </CardContent>
       </Card>
+
+      {(settings.enabled || summary.paidOrderCount > 0) && (
+        <MonetizationOrdersCard
+          platformId={activePlatform.id}
+          initialFilter={summary.stalePendingOrderCount > 0 ? 'stale' : 'all'}
+        />
+      )}
 
       {error && <p className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-900">{error}</p>}
       {notice && <p className="rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-900">{notice}</p>}

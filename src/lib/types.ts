@@ -785,3 +785,30 @@ export interface UpdateMonetizationSettingsInput {
   allowBookPurchase?: boolean;
   authorSharePercentage?: number;
 }
+
+/** Sinkron dengan bookpedia-api `dto/report.dto.ts`. */
+export type ContentOrderStatus = 'INITIALIZING' | 'PENDING' | 'PAID' | 'FAILED' | 'EXPIRED' | 'CANCELLED';
+
+export interface ContentOrderReportItem {
+  id: string;
+  libraryId: string;
+  libraryName: string;
+  itemTitle: string;
+  scopeType: 'library' | 'series' | 'book';
+  plan: 'monthly' | 'yearly' | 'lifetime';
+  price: number;
+  authorAmount: number;
+  authorSharePercentage: number;
+  status: ContentOrderStatus;
+  accessGranted: boolean;
+  paymentRequestId: string | null;
+  createdAt: string;
+  paidAt: string | null;
+}
+
+export interface ContentOrderReportPage {
+  data: ContentOrderReportItem[];
+  total: number;
+  page: number;
+  limit: number;
+}
