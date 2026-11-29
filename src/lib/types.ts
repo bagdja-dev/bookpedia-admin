@@ -267,6 +267,7 @@ export interface PlatformOwnerOrganization {
 
 export interface PlatformOwnerWalletSettings {
   ownerWalletId: string | null;
+  ownerWalletOrgId?: string;
   walletError?: string;
   selectedOrgSlug?: string;
   organizations: PlatformOwnerOrganization[];
@@ -277,6 +278,53 @@ export interface InitializedOrganizationWallet {
   orgId: string;
   currencyCode: string;
   isActive: boolean;
+}
+
+export interface PlatformWalletTransaction {
+  id: string;
+  amount: number;
+  type: string;
+  reference_id: string | null;
+  external_id: string | null;
+  description: string | null;
+  metadata: { held_delta?: number | string } | null;
+  created_at: string | null;
+  currency: string | null;
+}
+
+export interface PlatformWalletLedger {
+  wallet: {
+    id: string;
+    balance: number;
+    heldBalance: number;
+    currencyCode: string;
+    isActive: boolean;
+  } | null;
+  walletError?: string;
+  transactions: {
+    data: PlatformWalletTransaction[];
+    meta: {
+      totalItems: number;
+      itemCount: number;
+      itemsPerPage: number;
+      totalPages: number;
+      currentPage: number;
+    };
+  };
+}
+
+export interface PlatformWalletTopupResponse {
+  success: boolean;
+  paymentRequestId: string;
+  refNumber: string;
+  checkoutUrl: string;
+  expiryTime: string;
+}
+
+export interface PlatformWalletWithdrawalSessionResponse {
+  sessionToken: string;
+  url: string;
+  expiresAt: string;
 }
 
 export interface PlatformsResponse {
