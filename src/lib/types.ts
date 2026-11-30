@@ -752,3 +752,63 @@ export interface UpdateDisclaimerTemplatePayload {
   content?: string;
   isActive?: boolean;
 }
+
+/** Sinkron dengan bookpedia-api `MonetizationSettingsResponseDto`. */
+export interface MonetizationSettings {
+  platformId: string;
+  enabled: boolean;
+  allowLibrarySubscription: boolean;
+  allowSeriesSubscription: boolean;
+  allowBookPurchase: boolean;
+  authorSharePercentage: number | null;
+  maxAuthorSharePercentage: number;
+  setup: {
+    ownerWalletReady: boolean;
+    tenantReady: boolean;
+    productReady: boolean;
+  };
+  summary: {
+    activePriceCount: number;
+    monetizedBookCount: number;
+    paidOrderCount: number;
+    grossPaidAmount: number;
+    authorPaidAmount: number;
+    stalePendingOrderCount: number;
+  };
+}
+
+/** Sinkron dengan bookpedia-api `UpdateMonetizationSettingsDto`. */
+export interface UpdateMonetizationSettingsInput {
+  enabled?: boolean;
+  allowLibrarySubscription?: boolean;
+  allowSeriesSubscription?: boolean;
+  allowBookPurchase?: boolean;
+  authorSharePercentage?: number;
+}
+
+/** Sinkron dengan bookpedia-api `dto/report.dto.ts`. */
+export type ContentOrderStatus = 'INITIALIZING' | 'PENDING' | 'PAID' | 'FAILED' | 'EXPIRED' | 'CANCELLED';
+
+export interface ContentOrderReportItem {
+  id: string;
+  libraryId: string;
+  libraryName: string;
+  itemTitle: string;
+  scopeType: 'library' | 'series' | 'book';
+  plan: 'monthly' | 'yearly' | 'lifetime';
+  price: number;
+  authorAmount: number;
+  authorSharePercentage: number;
+  status: ContentOrderStatus;
+  accessGranted: boolean;
+  paymentRequestId: string | null;
+  createdAt: string;
+  paidAt: string | null;
+}
+
+export interface ContentOrderReportPage {
+  data: ContentOrderReportItem[];
+  total: number;
+  page: number;
+  limit: number;
+}
