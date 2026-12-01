@@ -267,7 +267,7 @@ export default function MonetizationPage() {
           {!settings.setup.ownerWalletReady && (
             <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
               Wallet organisasi belum diatur. Tautkan di{' '}
-              <Link className="font-medium underline" href="/dashboard/platform-settings/identity">Platform Settings</Link>{' '}
+              <Link className="font-medium underline" href="/dashboard/wallet/settings">Wallet Setting</Link>{' '}
               terlebih dahulu.
             </p>
           )}

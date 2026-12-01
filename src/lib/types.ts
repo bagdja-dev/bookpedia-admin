@@ -274,6 +274,16 @@ export interface PlatformOwnerWalletSettings {
   organizations: PlatformOwnerOrganization[];
 }
 
+export interface TransferPlatformOrganizationResponse {
+  platformId: string;
+  previousOrgId: string | null;
+  ownerOrgId: string;
+  ownerOrgSlug: string;
+  ownerOrgName: string;
+  ownerWalletId: string;
+  monetizationTenantSynced: boolean;
+}
+
 export interface InitializedOrganizationWallet {
   walletId: string;
   orgId: string;

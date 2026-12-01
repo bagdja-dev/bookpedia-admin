@@ -1,7 +1,6 @@
 import {
   BookOpen,
   Globe,
-  Heart,
   Megaphone,
   Palette,
   Search,
@@ -23,7 +22,6 @@ export type PlatformSettingsSection =
   | 'content-protection'
   | 'adsense'
   | 'ads'
-  | 'owner-wallet'
   | 'search-console'
   | 'android'
   | 'domain'
@@ -76,7 +74,6 @@ export const PLATFORM_SETTINGS_NAV_GROUPS: readonly PlatformSettingsNavGroup[] =
     items: [
       { section: 'adsense', label: 'Google AdSense', icon: Megaphone },
       { section: 'ads', label: 'Iklan', icon: Megaphone },
-      { section: 'owner-wallet', label: 'Wallet donasi', icon: Heart, ownerOnly: true },
       { section: 'search-console', label: 'Google Search Console', icon: Search },
     ],
   },

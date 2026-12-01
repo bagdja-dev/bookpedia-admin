@@ -46,8 +46,6 @@ import type {
   CreateDisclaimerTemplatePayload,
   UpdateDisclaimerTemplatePayload,
   DeletedResponse,
-  InitializedOrganizationWallet,
-  PlatformOwnerWalletSettings,
 } from '@/lib/types';
 
 const DEFAULT_COLORS: PlatformColors = {
@@ -88,7 +86,6 @@ const SECTION_UPDATE_FIELDS: Record<PlatformSettingsSection, readonly (keyof Upd
   typography: ['readingTypography'],
   ads: ['adSlots'],
   contact: ['contactPhone', 'contactWhatsapp', 'contactEmail'],
-  'owner-wallet': [],
   'search-console': ['searchConsoleVerificationFilename', 'searchConsoleVerificationContent'],
   android: ['playStoreUrl', 'androidPackageName', 'androidSha256CertFingerprints'],
   domain: [],
@@ -107,7 +104,6 @@ const SECTION_DESCRIPTIONS: Record<PlatformSettingsSection, string> = {
   typography: 'Atur font dan keterbacaan isi Chapter.',
   ads: 'Kelola slot iklan yang ditampilkan pada reader.',
   contact: 'Atur informasi kontak yang tampil di halaman publik.',
-  'owner-wallet': 'Kelola wallet organisasi penerima donasi Platform.',
   'search-console': 'Masukkan file verifikasi Google Search Console.',
   android: 'Kelola konfigurasi aplikasi Android, Android App Links, build, dan keystore.',
   domain: 'Simpan dan verifikasi domain kustom untuk Platform.',
@@ -348,15 +344,6 @@ export function PlatformSettingsPage({ section = null }: { section?: PlatformSet
   const [editingTemplateId, setEditingTemplateId] = useState<string | null>(null);
   const [templateForm, setTemplateForm] = useState<{ nama: string; content: string; isActive: boolean; isDefault: boolean }>({ nama: '', content: '', isActive: true, isDefault: false });
   const [templateSubmitting, setTemplateSubmitting] = useState(false);
-  const [ownerWalletSettings, setOwnerWalletSettings] = useState<PlatformOwnerWalletSettings | null>(null);
-  const [ownerWalletLoading, setOwnerWalletLoading] = useState(false);
-  const [ownerWalletSubmitting, setOwnerWalletSubmitting] = useState(false);
-  const [initializingOwnerWallet, setInitializingOwnerWallet] = useState(false);
-  const [initializedOwnerWallet, setInitializedOwnerWallet] = useState<{
-    platformId: string;
-    wallet: InitializedOrganizationWallet;
-  } | null>(null);
-  const [ownerOrganizationSlug, setOwnerOrganizationSlug] = useState('');
   const [ownerOrgId, setOwnerOrgId] = useState('');
 
   // Domain custom belum ada di form Platform (kolom `domain` di-set lewat
@@ -447,33 +434,6 @@ export function PlatformSettingsPage({ section = null }: { section?: PlatformSet
       cancelled = true;
     };
   }, [selectedPlatform?.id]);
-
-  useEffect(() => {
-    if (!selectedPlatform || !isOwner) {
-      setOwnerWalletSettings(null);
-      setOwnerOrganizationSlug('');
-      return;
-    }
-
-    let cancelled = false;
-    setOwnerWalletLoading(true);
-    apiClient<PlatformOwnerWalletSettings>(`/platforms/${selectedPlatform.id}/owner-wallet`)
-      .then((settings) => {
-        if (cancelled) return;
-        setOwnerWalletSettings(settings);
-        setOwnerOrganizationSlug(settings.selectedOrgSlug ?? '');
-      })
-      .catch((error) => {
-        if (!cancelled) toast.error(error instanceof Error ? error.message : 'Gagal memuat wallet pemilik Platform.');
-      })
-      .finally(() => {
-        if (!cancelled) setOwnerWalletLoading(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [selectedPlatform?.id, isOwner]);
 
   function updateField<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((prev) => {
@@ -615,53 +575,6 @@ export function PlatformSettingsPage({ section = null }: { section?: PlatformSet
       toast.error(err instanceof ApiError ? err.message : 'Gagal menyimpan domain.');
     } finally {
       setSubmitting(false);
-    }
-  }
-
-  async function handleAssignOwnerWallet() {
-    if (!selectedPlatform || !ownerOrganizationSlug) return;
-    setOwnerWalletSubmitting(true);
-    try {
-      const settings = await apiClient<PlatformOwnerWalletSettings>(`/platforms/${selectedPlatform.id}/owner-wallet`, { method: 'PUT', body: JSON.stringify({ orgSlug: ownerOrganizationSlug }) });
-      setOwnerWalletSettings(settings);
-      setOwnerOrganizationSlug(settings.selectedOrgSlug ?? '');
-      toast.success('Wallet organisasi berhasil ditautkan ke Platform.');
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Gagal menautkan wallet organisasi.');
-    } finally {
-      setOwnerWalletSubmitting(false);
-    }
-  }
-
-  async function handleInitializeOwnerWallet() {
-    if (!selectedPlatform) return;
-    setInitializingOwnerWallet(true);
-    try {
-      const wallet = await apiClient<InitializedOrganizationWallet>(
-        `/platforms/${selectedPlatform.id}/owner-wallet/initialize`,
-        { method: 'POST' },
-      );
-      setInitializedOwnerWallet({ platformId: selectedPlatform.id, wallet });
-      toast.success('Wallet IDR organisasi berhasil disiapkan.');
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Gagal menyiapkan wallet organisasi.');
-    } finally {
-      setInitializingOwnerWallet(false);
-    }
-  }
-
-  async function handleClearOwnerWallet() {
-    if (!selectedPlatform || !window.confirm('Lepaskan wallet penerima dari Platform ini?')) return;
-    setOwnerWalletSubmitting(true);
-    try {
-      await apiClient(`/platforms/${selectedPlatform.id}/owner-wallet`, { method: 'DELETE' });
-      setOwnerWalletSettings((current) => (current ? { ...current, ownerWalletId: null } : current));
-      setOwnerOrganizationSlug('');
-      toast.success('Wallet penerima dilepaskan dari Platform.');
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Gagal melepaskan wallet.');
-    } finally {
-      setOwnerWalletSubmitting(false);
     }
   }
 
@@ -1608,84 +1521,6 @@ export function PlatformSettingsPage({ section = null }: { section?: PlatformSet
                 </div>
               </div>
             </div>
-            )}
-
-            {section === 'owner-wallet' && !isCreating && isOwner && (
-              <div className="space-y-4 border-t pt-4">
-                <div>
-                  <Label>Wallet penerima donasi Platform</Label>
-                  <p className="text-xs text-muted-foreground">
-                    Siapkan wallet IDR organisasi tanpa mengubah tujuan donasi. Untuk menerima donasi ke wallet ini, tautkan secara terpisah di bawah.
-                  </p>
-                </div>
-                {ownerWalletLoading ? (
-                  <p className="text-sm text-muted-foreground">Memuat organisasi dan wallet…</p>
-                ) : (
-                  <>
-                    {ownerOrganizationSlug && (
-                      <p className="text-xs text-muted-foreground">
-                        Organisasi tenant:{' '}
-                        {ownerWalletSettings?.organizations.find((organization) => organization.orgId === ownerOrganizationSlug)?.name ??
-                          ownerOrganizationSlug}
-                      </p>
-                    )}
-                    {ownerWalletSettings?.walletError && (
-                      <p
-                        role="alert"
-                        className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"
-                      >
-                        {ownerWalletSettings.walletError}
-                      </p>
-                    )}
-                    {ownerWalletSettings?.ownerWalletId ? (
-                      <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border p-3">
-                        <div className="min-w-0">
-                          <p className="text-sm font-medium">
-                            {ownerWalletSettings.walletError ? 'Wallet tertaut saat ini' : 'Wallet penerima donasi'}
-                          </p>
-                          {ownerWalletSettings.selectedOrgSlug && (
-                            <p className="text-xs text-muted-foreground">
-                              Organisasi:{' '}
-                              {ownerWalletSettings.organizations.find((organization) => organization.orgId === ownerWalletSettings.selectedOrgSlug)?.name ?? ownerWalletSettings.selectedOrgSlug}
-                            </p>
-                          )}
-                          <p className="break-all font-mono text-xs text-muted-foreground">{ownerWalletSettings.ownerWalletId}</p>
-                        </div>
-                        <Button type="button" variant="outline" size="sm" onClick={handleClearOwnerWallet} disabled={ownerWalletSubmitting}>
-                          Lepaskan wallet
-                        </Button>
-                      </div>
-                    ) : (
-                      <p className="text-sm text-muted-foreground">Belum ada wallet penerima yang ditautkan.</p>
-                    )}
-
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={handleInitializeOwnerWallet}
-                      disabled={!ownerOrganizationSlug || ownerWalletSubmitting || initializingOwnerWallet}
-                    >
-                      {initializingOwnerWallet ? 'Menyiapkan wallet…' : 'Inisialisasi wallet IDR'}
-                    </Button>
-
-                    {initializedOwnerWallet?.platformId === selectedPlatform.id && (
-                      <p role="status" className="break-all rounded-md border p-3 text-xs text-muted-foreground">
-                        Wallet IDR organisasi siap digunakan ({initializedOwnerWallet.wallet.currencyCode}):{' '}
-                        <span className="font-mono">{initializedOwnerWallet.wallet.walletId}</span>
-                      </p>
-                    )}
-
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={handleAssignOwnerWallet}
-                      disabled={!ownerOrganizationSlug || ownerWalletSubmitting || initializingOwnerWallet}
-                    >
-                      {ownerWalletSubmitting ? 'Menyimpan…' : 'Buat dan tautkan untuk donasi'}
-                    </Button>
-                  </>
-                )}
-              </div>
             )}
 
             {showSection('search-console') && !isCreating && (

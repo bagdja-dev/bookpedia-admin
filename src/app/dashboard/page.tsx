@@ -31,6 +31,7 @@ import {
 } from 'recharts';
 
 import { EmptyState } from '@/components/admin/empty-state';
+import { PlatformWalletCard } from '@/components/admin/platform-wallet-card';
 import { ErrorState } from '@/components/admin/error-state';
 import { StatusBadge } from '@/components/admin/status-badge';
 import { LoadingSpinner } from '@/components/loading-spinner';
@@ -248,6 +249,8 @@ export default function DashboardIndexPage() {
           )}
         </div>
       </section>
+
+      {isOwner && <PlatformWalletCard platformId={activePlatform.id} />}
 
       <section aria-labelledby="setup-heading" className="rounded-2xl border bg-card p-5 shadow-sm sm:p-7">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">

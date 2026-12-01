@@ -17,7 +17,6 @@ import {
   Tag,
   UserRound,
   Users,
-  Wallet,
   X,
   type LucideIcon,
 } from 'lucide-react';
@@ -70,7 +69,6 @@ const NAV_GROUPS: NavGroup[] = [
     id: 'growth',
     label: 'Pertumbuhan & Pendapatan',
     items: [
-      { href: '/dashboard/wallet', label: 'Wallet Platform', icon: Wallet, ownerOnly: true },
       { href: '/dashboard/monetization', label: 'Monetisasi', icon: BadgeDollarSign, ownerOnly: true },
       { href: '/dashboard/donations', label: 'Donasi Platform', icon: Heart },
       { href: '/dashboard/donations/history', label: 'Riwayat Donasi', icon: History },
