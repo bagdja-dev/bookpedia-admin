@@ -73,6 +73,24 @@ const AD_SLOT_FIELDS = [
   { key: 'chapterReader', label: 'Halaman baca: sebelum navigasi chapter' },
 ] as const;
 
+const CHAPTER_CONTENT_FEATURES = [
+  {
+    key: 'enableChapterImage',
+    label: 'Gambar',
+    description: 'Penulis dapat mengunggah gambar ke isi Chapter (maks 5MB, wajib teks alternatif). Gambar dari situs lain tidak diterima.',
+  },
+  {
+    key: 'enableChapterTable',
+    label: 'Tabel',
+    description: 'Penulis dapat menyisipkan tabel, mis. matriks atau worksheet. Di layar kecil tabel bisa digeser ke samping.',
+  },
+  {
+    key: 'enableChapterLink',
+    label: 'Tautan',
+    description: 'Penulis dapat menautkan teks ke alamat https atau email. Tautan dibuka di tab baru.',
+  },
+] as const;
+
 const SECTION_UPDATE_FIELDS: Record<PlatformSettingsSection, readonly (keyof UpdatePlatformPayload)[]> = {
   identity: ['nama', 'slug', 'tagline', 'motto', 'logoUrl', 'faviconUrl', 'notificationSoundUrl', 'loginBackgroundUrl', 'rendererKey'],
   'reader-colors': ['colors'],
@@ -81,6 +99,7 @@ const SECTION_UPDATE_FIELDS: Record<PlatformSettingsSection, readonly (keyof Upd
   'author-access': ['lockStudio'],
   'reader-rules': ['maxFreeChapters', 'showBookStatus', 'enableDisclaimer', 'maxTagsPerBook', 'enableRating', 'ratingMode', 'enableLike', 'enableComment', 'enableShare', 'chapterPreviewMaxChars'],
   'content-protection': ['blockContentCopy', 'copyAttributionEnabled', 'copyAttributionMaxChars'],
+  'chapter-content': ['enableChapterImage', 'enableChapterTable', 'enableChapterLink'],
   seo: ['seoSiteTitleSuffix', 'seoDefaultH1', 'seoDefaultTitle', 'seoDefaultDescription', 'seoDefaultOgTitle', 'seoDefaultOgDescription', 'seoDefaultOgType', 'seoPrefix', 'seoSuffix'],
   legal: ['aboutContent', 'termsAndConditions', 'privacyPolicy'],
   typography: ['readingTypography'],
@@ -99,6 +118,7 @@ const SECTION_DESCRIPTIONS: Record<PlatformSettingsSection, string> = {
   'author-access': 'Atur pendaftaran dan akses penulis pada Studio.',
   'reader-rules': 'Kelola aturan akses chapter, status cerita, rating, dan interaksi pembaca.',
   'content-protection': 'Atur perlindungan ringan dan atribusi konten Chapter.',
+  'chapter-content': 'Pilih jenis media yang boleh dipakai penulis di isi Chapter.',
   seo: 'Atur template metadata SEO untuk halaman publik Platform.',
   legal: 'Kelola halaman Tentang, kebijakan legal, dan template disclaimer.',
   typography: 'Atur font dan keterbacaan isi Chapter.',
@@ -147,6 +167,9 @@ interface FormState {
   enableComment: boolean;
   enableShare: boolean;
   blockContentCopy: boolean;
+  enableChapterImage: boolean;
+  enableChapterTable: boolean;
+  enableChapterLink: boolean;
   copyAttributionEnabled: boolean;
   copyAttributionMaxChars: string;
   chapterPreviewMaxChars: string;
@@ -198,6 +221,9 @@ const EMPTY_FORM: FormState = {
   enableComment: true,
   enableShare: true,
   blockContentCopy: false,
+  enableChapterImage: false,
+  enableChapterTable: false,
+  enableChapterLink: false,
   copyAttributionEnabled: true,
   copyAttributionMaxChars: '200',
   chapterPreviewMaxChars: '400',
@@ -250,6 +276,9 @@ function platformToForm(platform: Platform): FormState {
     enableComment: platform.enableComment ?? true,
     enableShare: platform.enableShare ?? true,
     blockContentCopy: platform.blockContentCopy ?? false,
+    enableChapterImage: platform.enableChapterImage ?? false,
+    enableChapterTable: platform.enableChapterTable ?? false,
+    enableChapterLink: platform.enableChapterLink ?? false,
     copyAttributionEnabled: platform.copyAttributionEnabled ?? true,
     copyAttributionMaxChars: String(platform.copyAttributionMaxChars ?? 200),
     chapterPreviewMaxChars: String(platform.chapterPreviewMaxChars ?? 400),
@@ -482,6 +511,9 @@ export function PlatformSettingsPage({ section = null }: { section?: PlatformSet
         enableComment: form.enableComment,
         enableShare: form.enableShare,
         blockContentCopy: form.blockContentCopy,
+        enableChapterImage: form.enableChapterImage,
+        enableChapterTable: form.enableChapterTable,
+        enableChapterLink: form.enableChapterLink,
         copyAttributionEnabled: form.copyAttributionEnabled,
         copyAttributionMaxChars: Math.min(2000, Math.max(20, Math.round(Number(form.copyAttributionMaxChars)) || 200)),
         chapterPreviewMaxChars: Math.min(2000, Math.max(100, Math.round(Number(form.chapterPreviewMaxChars)) || 400)),
@@ -1087,6 +1119,33 @@ export function PlatformSettingsPage({ section = null }: { section?: PlatformSet
                   Kalau Like, Comment, dan Share ketiganya dinonaktifkan, seluruh bar disembunyikan total di halaman baca (tidak ada elemen lain yang dipertahankan sendirian).
                 </p>
               </div>
+            </div>
+            )}
+
+            {showSection('chapter-content') && (
+            <div className="space-y-3 border-t pt-4">
+              <div>
+                <Label>Konten Chapter</Label>
+                <p className="text-xs text-muted-foreground">
+                  Semua nonaktif secara default. Bila sebuah fitur dimatikan setelah terlanjur dipakai, isi yang sudah ada tetap tampil untuk pembaca, tetapi penulis hanya bisa menghapusnya — tidak bisa mengubah atau menambah yang baru.
+                </p>
+              </div>
+
+              {CHAPTER_CONTENT_FEATURES.map((feature) => (
+                <div key={feature.key} className="flex items-start gap-2">
+                  <input
+                    type="checkbox"
+                    id={feature.key}
+                    checked={form[feature.key]}
+                    onChange={(e) => updateField(feature.key, e.target.checked)}
+                    className="mt-1"
+                  />
+                  <div>
+                    <Label htmlFor={feature.key}>{feature.label}</Label>
+                    <p className="text-xs text-muted-foreground">{feature.description}</p>
+                  </div>
+                </div>
+              ))}
             </div>
             )}
 

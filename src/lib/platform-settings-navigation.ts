@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  FileImage,
   Globe,
   Megaphone,
   Palette,
@@ -20,6 +21,7 @@ export type PlatformSettingsSection =
   | 'author-access'
   | 'reader-rules'
   | 'content-protection'
+  | 'chapter-content'
   | 'adsense'
   | 'ads'
   | 'search-console'
@@ -57,6 +59,7 @@ export const PLATFORM_SETTINGS_NAV_GROUPS: readonly PlatformSettingsNavGroup[] =
     label: 'Konten & Katalog',
     items: [
       { section: 'seo', label: 'SEO', icon: Search },
+      { section: 'chapter-content', label: 'Konten Chapter', icon: FileImage },
     ],
   },
   {

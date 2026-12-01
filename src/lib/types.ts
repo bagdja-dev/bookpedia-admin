@@ -235,6 +235,12 @@ export interface Platform {
   enableShare: boolean;
   /** Perlindungan konten — blok klik kanan + salin/potong di isi Chapter. */
   blockContentCopy: boolean;
+  /** Konten Chapter — gambar diizinkan di isi Chapter (default false). */
+  enableChapterImage: boolean;
+  /** Konten Chapter — tabel diizinkan di isi Chapter (default false). */
+  enableChapterTable: boolean;
+  /** Konten Chapter — tautan diizinkan di isi Chapter (default false). */
+  enableChapterLink: boolean;
   /** Perlindungan konten — atribusi (potongan + tautan sumber) saat isi Chapter disalin. */
   copyAttributionEnabled: boolean;
   /** Panjang maksimal potongan yang tersalin (20–2000). */
@@ -449,6 +455,9 @@ export interface CreatePlatformPayload {
   enableComment?: boolean;
   enableShare?: boolean;
   blockContentCopy?: boolean;
+  enableChapterImage?: boolean;
+  enableChapterTable?: boolean;
+  enableChapterLink?: boolean;
   copyAttributionEnabled?: boolean;
   copyAttributionMaxChars?: number;
   chapterPreviewMaxChars?: number;
@@ -523,6 +532,9 @@ export interface UpdatePlatformPayload {
   enableComment?: boolean;
   enableShare?: boolean;
   blockContentCopy?: boolean;
+  enableChapterImage?: boolean;
+  enableChapterTable?: boolean;
+  enableChapterLink?: boolean;
   copyAttributionEnabled?: boolean;
   copyAttributionMaxChars?: number;
   chapterPreviewMaxChars?: number;
