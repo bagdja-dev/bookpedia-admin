@@ -241,6 +241,12 @@ export interface Platform {
   enableChapterTable: boolean;
   /** Konten Chapter — tautan diizinkan di isi Chapter (default false). */
   enableChapterLink: boolean;
+  /** Konten Chapter fase 2 — template bab, navigasi bagian, callout, referensi. */
+  enableChapterStructure: boolean;
+  /** Konten Chapter fase 2 — lampiran file unduhan (privat). */
+  enableChapterAttachment: boolean;
+  /** Template anatomi bab efektif (default 8 bagian bila belum diatur). */
+  chapterTemplate: ChapterTemplateSection[];
   /** Perlindungan konten — atribusi (potongan + tautan sumber) saat isi Chapter disalin. */
   copyAttributionEnabled: boolean;
   /** Panjang maksimal potongan yang tersalin (20–2000). */
@@ -458,6 +464,9 @@ export interface CreatePlatformPayload {
   enableChapterImage?: boolean;
   enableChapterTable?: boolean;
   enableChapterLink?: boolean;
+  enableChapterStructure?: boolean;
+  enableChapterAttachment?: boolean;
+  chapterTemplate?: ChapterTemplateSection[] | null;
   copyAttributionEnabled?: boolean;
   copyAttributionMaxChars?: number;
   chapterPreviewMaxChars?: number;
@@ -535,6 +544,9 @@ export interface UpdatePlatformPayload {
   enableChapterImage?: boolean;
   enableChapterTable?: boolean;
   enableChapterLink?: boolean;
+  enableChapterStructure?: boolean;
+  enableChapterAttachment?: boolean;
+  chapterTemplate?: ChapterTemplateSection[] | null;
   copyAttributionEnabled?: boolean;
   copyAttributionMaxChars?: number;
   chapterPreviewMaxChars?: number;
@@ -833,4 +845,10 @@ export interface ContentOrderReportPage {
   total: number;
   page: number;
   limit: number;
+}
+
+/** Satu bagian template anatomi bab (Pengaturan Platform → Konten Chapter). */
+export interface ChapterTemplateSection {
+  title: string;
+  hint: string;
 }

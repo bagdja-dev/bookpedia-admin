@@ -19,6 +19,7 @@ import { LoadingSpinner } from '@/components/loading-spinner';
 import { PlatformBuildsSection } from '@/components/platform-builds-section';
 import { TermsAndConditionsEditor } from '@/components/terms-and-conditions-editor';
 import { EmptyState } from '@/components/admin/empty-state';
+import { ChapterTemplateEditor, DEFAULT_CHAPTER_TEMPLATE } from '@/components/admin/chapter-template-editor';
 import { PageHeader } from '@/components/admin/page-header';
 import { StatusBadge } from '@/components/admin/status-badge';
 import {
@@ -32,6 +33,7 @@ import {
 import { ACTIVE_PLATFORM_STORAGE_KEY, usePlatformContext } from '@/context/platform-context';
 import { ApiError, apiClient, slugify } from '@/lib/api-client';
 import { PLATFORM_SETTINGS_NAV_GROUPS, PLATFORM_SETTINGS_NAV_ITEMS, type PlatformSettingsSection } from '@/lib/platform-settings-navigation';
+import type { ChapterTemplateSection } from '@/lib/types';
 import type {
   CreatePlatformPayload,
   DomainVerificationResponse,
@@ -85,6 +87,16 @@ const CHAPTER_CONTENT_FEATURES = [
     description: 'Penulis dapat menyisipkan tabel, mis. matriks atau worksheet. Di layar kecil tabel bisa digeser ke samping.',
   },
   {
+    key: 'enableChapterStructure',
+    label: 'Struktur bab',
+    description: 'Template anatomi bab, navigasi antarbagian untuk pembaca, kotak berlabel (Fakta, Data, Pengalaman, Asumsi, Opini, Simulasi, Peringatan), dan daftar referensi di akhir Chapter.',
+  },
+  {
+    key: 'enableChapterAttachment',
+    label: 'Lampiran file',
+    description: 'Penulis dapat melampirkan file unduhan (PDF, Word, Excel, PowerPoint, CSV; maks 20MB). File disimpan privat dan hanya bisa diunduh pembaca yang boleh membaca Chapter-nya.',
+  },
+  {
     key: 'enableChapterLink',
     label: 'Tautan',
     description: 'Penulis dapat menautkan teks ke alamat https atau email. Tautan dibuka di tab baru.',
@@ -99,7 +111,7 @@ const SECTION_UPDATE_FIELDS: Record<PlatformSettingsSection, readonly (keyof Upd
   'author-access': ['lockStudio'],
   'reader-rules': ['maxFreeChapters', 'showBookStatus', 'enableDisclaimer', 'maxTagsPerBook', 'enableRating', 'ratingMode', 'enableLike', 'enableComment', 'enableShare', 'chapterPreviewMaxChars'],
   'content-protection': ['blockContentCopy', 'copyAttributionEnabled', 'copyAttributionMaxChars'],
-  'chapter-content': ['enableChapterImage', 'enableChapterTable', 'enableChapterLink'],
+  'chapter-content': ['enableChapterImage', 'enableChapterTable', 'enableChapterLink', 'enableChapterStructure', 'enableChapterAttachment', 'chapterTemplate'],
   seo: ['seoSiteTitleSuffix', 'seoDefaultH1', 'seoDefaultTitle', 'seoDefaultDescription', 'seoDefaultOgTitle', 'seoDefaultOgDescription', 'seoDefaultOgType', 'seoPrefix', 'seoSuffix'],
   legal: ['aboutContent', 'termsAndConditions', 'privacyPolicy'],
   typography: ['readingTypography'],
@@ -170,6 +182,9 @@ interface FormState {
   enableChapterImage: boolean;
   enableChapterTable: boolean;
   enableChapterLink: boolean;
+  enableChapterStructure: boolean;
+  enableChapterAttachment: boolean;
+  chapterTemplate: ChapterTemplateSection[];
   copyAttributionEnabled: boolean;
   copyAttributionMaxChars: string;
   chapterPreviewMaxChars: string;
@@ -224,6 +239,9 @@ const EMPTY_FORM: FormState = {
   enableChapterImage: false,
   enableChapterTable: false,
   enableChapterLink: false,
+  enableChapterStructure: false,
+  enableChapterAttachment: false,
+  chapterTemplate: DEFAULT_CHAPTER_TEMPLATE,
   copyAttributionEnabled: true,
   copyAttributionMaxChars: '200',
   chapterPreviewMaxChars: '400',
@@ -279,6 +297,9 @@ function platformToForm(platform: Platform): FormState {
     enableChapterImage: platform.enableChapterImage ?? false,
     enableChapterTable: platform.enableChapterTable ?? false,
     enableChapterLink: platform.enableChapterLink ?? false,
+    enableChapterStructure: platform.enableChapterStructure ?? false,
+    enableChapterAttachment: platform.enableChapterAttachment ?? false,
+    chapterTemplate: platform.chapterTemplate?.length ? platform.chapterTemplate : DEFAULT_CHAPTER_TEMPLATE,
     copyAttributionEnabled: platform.copyAttributionEnabled ?? true,
     copyAttributionMaxChars: String(platform.copyAttributionMaxChars ?? 200),
     chapterPreviewMaxChars: String(platform.chapterPreviewMaxChars ?? 400),
@@ -514,6 +535,11 @@ export function PlatformSettingsPage({ section = null }: { section?: PlatformSet
         enableChapterImage: form.enableChapterImage,
         enableChapterTable: form.enableChapterTable,
         enableChapterLink: form.enableChapterLink,
+        enableChapterStructure: form.enableChapterStructure,
+        enableChapterAttachment: form.enableChapterAttachment,
+        chapterTemplate: form.chapterTemplate
+          .map((item) => ({ title: item.title.trim(), hint: item.hint.trim() }))
+          .filter((item) => item.title),
         copyAttributionEnabled: form.copyAttributionEnabled,
         copyAttributionMaxChars: Math.min(2000, Math.max(20, Math.round(Number(form.copyAttributionMaxChars)) || 200)),
         chapterPreviewMaxChars: Math.min(2000, Math.max(100, Math.round(Number(form.chapterPreviewMaxChars)) || 400)),
@@ -1146,6 +1172,18 @@ export function PlatformSettingsPage({ section = null }: { section?: PlatformSet
                   </div>
                 </div>
               ))}
+
+              {form.enableChapterStructure && (
+                <div className="space-y-2 border-t pt-4">
+                  <div>
+                    <Label>Template anatomi bab</Label>
+                    <p className="text-xs text-muted-foreground">
+                      Penulis bisa menyisipkan template ini dari editor Chapter: setiap bagian menjadi judul (H2) beserta petunjuknya. Judul bagian juga menjadi navigasi untuk pembaca.
+                    </p>
+                  </div>
+                  <ChapterTemplateEditor value={form.chapterTemplate} onChange={(value) => updateField('chapterTemplate', value)} disabled={submitting} />
+                </div>
+              )}
             </div>
             )}
 
