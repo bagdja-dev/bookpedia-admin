@@ -245,6 +245,8 @@ export interface Platform {
   enableChapterStructure: boolean;
   /** Konten Chapter fase 2 — lampiran file unduhan (privat). */
   enableChapterAttachment: boolean;
+  /** Konten Chapter fase 3 — blok interaktif, Workbook pembaca, Tugas Pembaca. */
+  enableInteractiveBlock: boolean;
   /** Template anatomi bab efektif (default 8 bagian bila belum diatur). */
   chapterTemplate: ChapterTemplateSection[];
   /** Perlindungan konten — atribusi (potongan + tautan sumber) saat isi Chapter disalin. */
@@ -466,6 +468,7 @@ export interface CreatePlatformPayload {
   enableChapterLink?: boolean;
   enableChapterStructure?: boolean;
   enableChapterAttachment?: boolean;
+  enableInteractiveBlock?: boolean;
   chapterTemplate?: ChapterTemplateSection[] | null;
   copyAttributionEnabled?: boolean;
   copyAttributionMaxChars?: number;
@@ -546,6 +549,7 @@ export interface UpdatePlatformPayload {
   enableChapterLink?: boolean;
   enableChapterStructure?: boolean;
   enableChapterAttachment?: boolean;
+  enableInteractiveBlock?: boolean;
   chapterTemplate?: ChapterTemplateSection[] | null;
   copyAttributionEnabled?: boolean;
   copyAttributionMaxChars?: number;

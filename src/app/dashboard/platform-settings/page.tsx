@@ -97,6 +97,11 @@ const CHAPTER_CONTENT_FEATURES = [
     description: 'Penulis dapat melampirkan file unduhan (PDF, Word, Excel, PowerPoint, CSV; maks 20MB). File disimpan privat dan hanya bisa diunduh pembaca yang boleh membaca Chapter-nya.',
   },
   {
+    key: 'enableInteractiveBlock',
+    label: 'Blok interaktif',
+    description: 'Penulis dapat menyisipkan checklist, isian, worksheet, unggah bukti, dan Tugas Lapangan. Isian pembaca pribadi dan terkumpul di Workbook mereka; penulis hanya menerima tugas yang dikirim pembaca.',
+  },
+  {
     key: 'enableChapterLink',
     label: 'Tautan',
     description: 'Penulis dapat menautkan teks ke alamat https atau email. Tautan dibuka di tab baru.',
@@ -111,7 +116,7 @@ const SECTION_UPDATE_FIELDS: Record<PlatformSettingsSection, readonly (keyof Upd
   'author-access': ['lockStudio'],
   'reader-rules': ['maxFreeChapters', 'showBookStatus', 'enableDisclaimer', 'maxTagsPerBook', 'enableRating', 'ratingMode', 'enableLike', 'enableComment', 'enableShare', 'chapterPreviewMaxChars'],
   'content-protection': ['blockContentCopy', 'copyAttributionEnabled', 'copyAttributionMaxChars'],
-  'chapter-content': ['enableChapterImage', 'enableChapterTable', 'enableChapterLink', 'enableChapterStructure', 'enableChapterAttachment', 'chapterTemplate'],
+  'chapter-content': ['enableChapterImage', 'enableChapterTable', 'enableChapterLink', 'enableChapterStructure', 'enableChapterAttachment', 'enableInteractiveBlock', 'chapterTemplate'],
   seo: ['seoSiteTitleSuffix', 'seoDefaultH1', 'seoDefaultTitle', 'seoDefaultDescription', 'seoDefaultOgTitle', 'seoDefaultOgDescription', 'seoDefaultOgType', 'seoPrefix', 'seoSuffix'],
   legal: ['aboutContent', 'termsAndConditions', 'privacyPolicy'],
   typography: ['readingTypography'],
@@ -184,6 +189,7 @@ interface FormState {
   enableChapterLink: boolean;
   enableChapterStructure: boolean;
   enableChapterAttachment: boolean;
+  enableInteractiveBlock: boolean;
   chapterTemplate: ChapterTemplateSection[];
   copyAttributionEnabled: boolean;
   copyAttributionMaxChars: string;
@@ -241,6 +247,7 @@ const EMPTY_FORM: FormState = {
   enableChapterLink: false,
   enableChapterStructure: false,
   enableChapterAttachment: false,
+  enableInteractiveBlock: false,
   chapterTemplate: DEFAULT_CHAPTER_TEMPLATE,
   copyAttributionEnabled: true,
   copyAttributionMaxChars: '200',
@@ -299,6 +306,7 @@ function platformToForm(platform: Platform): FormState {
     enableChapterLink: platform.enableChapterLink ?? false,
     enableChapterStructure: platform.enableChapterStructure ?? false,
     enableChapterAttachment: platform.enableChapterAttachment ?? false,
+    enableInteractiveBlock: platform.enableInteractiveBlock ?? false,
     chapterTemplate: platform.chapterTemplate?.length ? platform.chapterTemplate : DEFAULT_CHAPTER_TEMPLATE,
     copyAttributionEnabled: platform.copyAttributionEnabled ?? true,
     copyAttributionMaxChars: String(platform.copyAttributionMaxChars ?? 200),
@@ -537,6 +545,7 @@ export function PlatformSettingsPage({ section = null }: { section?: PlatformSet
         enableChapterLink: form.enableChapterLink,
         enableChapterStructure: form.enableChapterStructure,
         enableChapterAttachment: form.enableChapterAttachment,
+        enableInteractiveBlock: form.enableInteractiveBlock,
         chapterTemplate: form.chapterTemplate
           .map((item) => ({ title: item.title.trim(), hint: item.hint.trim() }))
           .filter((item) => item.title),
