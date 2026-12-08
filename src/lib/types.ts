@@ -247,6 +247,8 @@ export interface Platform {
   enableChapterAttachment: boolean;
   /** Konten Chapter fase 3 — blok interaktif, Workbook pembaca, Tugas Pembaca. */
   enableInteractiveBlock: boolean;
+  /** Konten Chapter fase 4 — video unggahan (privat) & embed YouTube. */
+  enableChapterVideo: boolean;
   /** Template anatomi bab efektif (default 8 bagian bila belum diatur). */
   chapterTemplate: ChapterTemplateSection[];
   /** Perlindungan konten — atribusi (potongan + tautan sumber) saat isi Chapter disalin. */
@@ -469,6 +471,7 @@ export interface CreatePlatformPayload {
   enableChapterStructure?: boolean;
   enableChapterAttachment?: boolean;
   enableInteractiveBlock?: boolean;
+  enableChapterVideo?: boolean;
   chapterTemplate?: ChapterTemplateSection[] | null;
   copyAttributionEnabled?: boolean;
   copyAttributionMaxChars?: number;
@@ -550,6 +553,7 @@ export interface UpdatePlatformPayload {
   enableChapterStructure?: boolean;
   enableChapterAttachment?: boolean;
   enableInteractiveBlock?: boolean;
+  enableChapterVideo?: boolean;
   chapterTemplate?: ChapterTemplateSection[] | null;
   copyAttributionEnabled?: boolean;
   copyAttributionMaxChars?: number;
