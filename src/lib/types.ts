@@ -7,7 +7,8 @@
 
 /** Fase 7 — grain rating: "book" = satu rating per Book, "chapter" = rating terpisah tiap Chapter (diagregasi ke Book saat ditampilkan). */
 export type RatingMode = 'book' | 'chapter';
-export type StudioEditMode = 'auto' | 'manual';
+/** `both` = auto save + tombol Simpan tampil bersamaan. */
+export type StudioEditMode = 'auto' | 'manual' | 'both';
 
 export type DonationLocation = 'home' | 'book_detail' | 'chapter_end' | 'footer' | 'reader_menu';
 
@@ -205,6 +206,8 @@ export interface Platform {
   updatedAt: string;
   /** Fase 5 (SEO) — jumlah Chapter pertama tiap Book yang bisa dibaca tanpa login. 0 = SEMUA Chapter gratis (bukan "nol Chapter gratis"). */
   maxFreeChapters: number;
+  /** Penulis boleh menggratiskan chapter tertentu di luar batas (cuplikan). OFF = hanya maxFreeChapters. */
+  allowManualFreeChapter: boolean;
   /** Tampilkan badge status cerita (draft/ongoing/completed) di halaman publik. Tidak mempengaruhi Studio. */
   showBookStatus: boolean;
   /** Tampilkan disclaimer pada halaman detail Book publik Platform ini. */
@@ -456,6 +459,7 @@ export interface CreatePlatformPayload {
   adSlots?: PlatformAdSlots;
   adsensePublisherId?: string | null;
   maxFreeChapters?: number;
+  allowManualFreeChapter?: boolean;
   showBookStatus?: boolean;
   enableDisclaimer?: boolean;
   maxTagsPerBook?: number;
@@ -531,6 +535,7 @@ export interface UpdatePlatformPayload {
   adSlots?: PlatformAdSlots;
   isActive?: boolean;
   maxFreeChapters?: number;
+  allowManualFreeChapter?: boolean;
   showBookStatus?: boolean;
   enableDisclaimer?: boolean;
   maxTagsPerBook?: number;

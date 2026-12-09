@@ -8,8 +8,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { StatusBadge } from '@/components/admin/status-badge';
 import { apiClient } from '@/lib/api-client';
 import type { ContentOrderReportPage, ContentOrderStatus } from '@/lib/types';
+import type { MonetizationOrderFilter } from '@/lib/monetization-order-filter';
 
-type Filter = 'all' | 'PAID' | 'PENDING' | 'stale' | 'FAILED';
+type Filter = MonetizationOrderFilter;
 
 const FILTERS: Array<{ value: Filter; label: string }> = [
   { value: 'all', label: 'Semua' },
@@ -71,7 +72,7 @@ export function MonetizationOrdersCard({ platformId, initialFilter = 'all' }: { 
         <CardTitle>Order</CardTitle>
         <CardDescription>
           Pembelian dan langganan pembaca. Order tertahan biasanya berarti pembeli belum membayar, atau pembagian dana
-          gagal (misalnya wallet penulis nonaktif) — id pembayaran bisa dipakai untuk penelusuran di Bagdja Pay.
+          gagal (misalnya wallet penulis nonaktif) — id pembayaran bisa dipakai untuk penelusuran di Bagdja Pay. Kolom Platform = harga dikurangi bagian penulis, sebelum fee Bagdja Pay.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -102,13 +103,14 @@ export function MonetizationOrdersCard({ platformId, initialFilter = 'all' }: { 
                 <TableHead>Studio</TableHead>
                 <TableHead className="text-right">Harga</TableHead>
                 <TableHead className="text-right">Penulis</TableHead>
+                <TableHead className="text-right" title="Harga dikurangi bagian penulis, sebelum fee Bagdja Pay">Platform</TableHead>
                 <TableHead>Status</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {data?.data.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center text-sm text-muted-foreground">
+                  <TableCell colSpan={7} className="text-center text-sm text-muted-foreground">
                     {loading ? 'Memuat…' : 'Belum ada order.'}
                   </TableCell>
                 </TableRow>
@@ -127,6 +129,10 @@ export function MonetizationOrdersCard({ platformId, initialFilter = 'all' }: { 
                   <TableCell className="text-right text-sm tabular-nums">
                     {rupiah.format(order.authorAmount)}
                     <span className="block text-[11px] text-muted-foreground">{order.authorSharePercentage}%</span>
+                  </TableCell>
+                  <TableCell className="text-right text-sm tabular-nums">
+                    {rupiah.format(order.price - order.authorAmount)}
+                    <span className="block text-[11px] text-muted-foreground">{100 - order.authorSharePercentage}%</span>
                   </TableCell>
                   <TableCell>
                     <StatusBadge label={STATUS[order.status].label} tone={STATUS[order.status].tone} />

@@ -21,6 +21,8 @@ import { TermsAndConditionsEditor } from '@/components/terms-and-conditions-edit
 import { EmptyState } from '@/components/admin/empty-state';
 import { ChapterTemplateEditor, DEFAULT_CHAPTER_TEMPLATE } from '@/components/admin/chapter-template-editor';
 import { PageHeader } from '@/components/admin/page-header';
+import { MonetizationSettings } from '@/components/monetization/monetization-settings';
+import { DonationSettings } from '@/components/donations/donation-settings';
 import { StatusBadge } from '@/components/admin/status-badge';
 import {
   DropdownMenu,
@@ -119,8 +121,10 @@ const SECTION_UPDATE_FIELDS: Record<PlatformSettingsSection, readonly (keyof Upd
   studio: ['studioEditMode'],
   adsense: ['adsensePublisherId'],
   'author-access': ['lockStudio'],
-  'reader-rules': ['maxFreeChapters', 'showBookStatus', 'enableDisclaimer', 'maxTagsPerBook', 'enableRating', 'ratingMode', 'enableLike', 'enableComment', 'enableShare', 'chapterPreviewMaxChars'],
+  'reader-rules': ['maxFreeChapters', 'allowManualFreeChapter', 'showBookStatus', 'enableDisclaimer', 'maxTagsPerBook', 'enableRating', 'ratingMode', 'enableLike', 'enableComment', 'enableShare', 'chapterPreviewMaxChars'],
   'content-protection': ['blockContentCopy', 'copyAttributionEnabled', 'copyAttributionMaxChars'],
+  monetization: [],
+  donations: [],
   'chapter-content': ['enableChapterImage', 'enableChapterTable', 'enableChapterLink', 'enableChapterStructure', 'enableChapterAttachment', 'enableInteractiveBlock', 'enableChapterVideo', 'chapterTemplate'],
   seo: ['seoSiteTitleSuffix', 'seoDefaultH1', 'seoDefaultTitle', 'seoDefaultDescription', 'seoDefaultOgTitle', 'seoDefaultOgDescription', 'seoDefaultOgType', 'seoPrefix', 'seoSuffix'],
   legal: ['aboutContent', 'termsAndConditions', 'privacyPolicy'],
@@ -132,6 +136,9 @@ const SECTION_UPDATE_FIELDS: Record<PlatformSettingsSection, readonly (keyof Upd
   domain: [],
 };
 
+/** Section dengan form/aksi sendiri — dirender di luar form Platform, tanpa tombol Simpan Platform. */
+const STANDALONE_SECTIONS: readonly PlatformSettingsSection[] = ['domain', 'monetization', 'donations'];
+
 const SECTION_DESCRIPTIONS: Record<PlatformSettingsSection, string> = {
   identity: 'Kelola nama, alamat, aset brand, dan identitas publik Platform.',
   'reader-colors': 'Atur palet warna dan pratinjau tampilan reader Platform.',
@@ -141,6 +148,8 @@ const SECTION_DESCRIPTIONS: Record<PlatformSettingsSection, string> = {
   'reader-rules': 'Kelola aturan akses chapter, status cerita, rating, dan interaksi pembaca.',
   'content-protection': 'Atur perlindungan ringan dan atribusi konten Chapter.',
   'chapter-content': 'Pilih jenis media yang boleh dipakai penulis di isi Chapter.',
+  monetization: 'Atur penjualan langganan & Book oleh Studio, persen penulis, dan pantau order.',
+  donations: 'Atur dukungan sukarela untuk biaya operasional Platform. Donasi ini bukan untuk penulis atau buku tertentu.',
   seo: 'Atur template metadata SEO untuk halaman publik Platform.',
   legal: 'Kelola halaman Tentang, kebijakan legal, dan template disclaimer.',
   typography: 'Atur font dan keterbacaan isi Chapter.',
@@ -173,6 +182,7 @@ interface FormState {
   studioEditMode: StudioEditMode;
   rendererKey: string;
   maxFreeChapters: string;
+  allowManualFreeChapter: boolean;
   showBookStatus: boolean;
   enableDisclaimer: boolean;
   maxTagsPerBook: string;
@@ -233,6 +243,7 @@ const EMPTY_FORM: FormState = {
   studioEditMode: 'auto',
   rendererKey: 'reader',
   maxFreeChapters: '0',
+  allowManualFreeChapter: false,
   showBookStatus: true,
   enableDisclaimer: true,
   maxTagsPerBook: '5',
@@ -293,6 +304,7 @@ function platformToForm(platform: Platform): FormState {
     studioEditMode: platform.studioEditMode ?? 'auto',
     rendererKey: platform.rendererKey || 'reader',
     maxFreeChapters: String(platform.maxFreeChapters ?? 0),
+    allowManualFreeChapter: platform.allowManualFreeChapter ?? false,
     showBookStatus: platform.showBookStatus ?? true,
     enableDisclaimer: platform.enableDisclaimer ?? true,
     maxTagsPerBook: String(platform.maxTagsPerBook ?? 5),
@@ -539,6 +551,7 @@ export function PlatformSettingsPage({ section = null }: { section?: PlatformSet
         studioEditMode: form.studioEditMode,
         rendererKey: form.rendererKey.trim() || 'reader',
         maxFreeChapters: Math.max(0, Number(form.maxFreeChapters) || 0),
+        allowManualFreeChapter: form.allowManualFreeChapter,
         showBookStatus: form.showBookStatus,
         enableDisclaimer: form.enableDisclaimer,
         maxTagsPerBook: Math.max(0, Number(form.maxTagsPerBook) || 0),
@@ -802,7 +815,8 @@ export function PlatformSettingsPage({ section = null }: { section?: PlatformSet
   if (sectionConfig && 'ownerOnly' in sectionConfig && sectionConfig.ownerOnly && !isOwner) {
     return <EmptyState title="Pengaturan khusus Owner" description="Hanya Owner Platform yang dapat mengakses pengaturan ini." />;
   }
-  const isPlatformFormSection = section !== 'domain';
+  // Section ini punya form/aksi sendiri, bukan bagian dari form Platform.
+  const isPlatformFormSection = !STANDALONE_SECTIONS.includes(section);
   const sectionCanSave = SECTION_UPDATE_FIELDS[section].length > 0;
   const showSection = (sectionName: PlatformSettingsSection) => section === sectionName;
 
@@ -814,10 +828,12 @@ export function PlatformSettingsPage({ section = null }: { section?: PlatformSet
           description={sectionDescription}
           actions={
             <>
-              <StatusBadge
-                label={isUploadingAsset ? 'Upload berlangsung' : formIsDirty ? 'Draft belum disimpan' : 'Form tersimpan'}
-                tone={isUploadingAsset || formIsDirty ? 'warning' : 'success'}
-              />
+              {isPlatformFormSection && (
+                <StatusBadge
+                  label={isUploadingAsset ? 'Upload berlangsung' : formIsDirty ? 'Draft belum disimpan' : 'Form tersimpan'}
+                  tone={isUploadingAsset || formIsDirty ? 'warning' : 'success'}
+                />
+              )}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button type="button" variant="outline" className="gap-2">
@@ -984,9 +1000,10 @@ export function PlatformSettingsPage({ section = null }: { section?: PlatformSet
                   className="flex h-9 w-full max-w-md rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm"
                 >
                   <option value="auto">Auto save (simpan otomatis setelah berhenti mengetik)</option>
+                  <option value="both">Auto save + tombol Simpan</option>
                   <option value="manual">Manual (klik Edit lalu Simpan)</option>
                 </select>
-                <p className="text-xs text-muted-foreground">Mode Manual membuka Chapter dalam keadaan baca saja. Penulis harus klik Edit dan Simpan untuk menyimpan perubahan.</p>
+                <p className="text-xs text-muted-foreground">Mode Manual membuka Chapter dalam keadaan baca saja. Penulis harus klik Edit dan Simpan untuk menyimpan perubahan. Mode Auto save + tombol Simpan tetap menyimpan otomatis, dan penulis juga bisa klik Simpan kapan saja untuk menyimpan saat itu juga.</p>
               </div>
             </div>
             )}
@@ -1049,6 +1066,25 @@ export function PlatformSettingsPage({ section = null }: { section?: PlatformSet
                 Jumlah Chapter pertama tiap Book (di Platform ini) yang bisa dibaca TANPA login — untuk SEO & memberi calon pembaca &ldquo;coba baca&rdquo; sebelum daftar.{' '}
                 <strong>Isi 0 = SEMUA Chapter gratis</strong> (bukan &ldquo;nol Chapter gratis&rdquo;). Penulis bisa override nilai ini per-Book (harus 0 atau lebih besar dari nilai di sini).
               </p>
+
+              <div className="flex items-start gap-2 pt-3">
+                <input
+                  type="checkbox"
+                  id="allowManualFreeChapter"
+                  checked={form.allowManualFreeChapter}
+                  onChange={(e) => updateField('allowManualFreeChapter', e.target.checked)}
+                  className="mt-1"
+                />
+                <div>
+                  <Label htmlFor="allowManualFreeChapter">Penulis boleh menggratiskan chapter tertentu</Label>
+                  <p className="text-xs text-muted-foreground">
+                    Penulis bisa menandai chapter mana pun di luar batas di atas sebagai gratis, misalnya sebagai cuplikan
+                    untuk chapter berbayar sesudahnya. Kalau dinonaktifkan, status gratis dihitung{' '}
+                    <strong>hanya dari Maximum Free Chapter</strong>. Tanda yang sudah dibuat penulis diabaikan tapi tidak
+                    dihapus, jadi pilihan mereka kembali berlaku saat diaktifkan lagi.
+                  </p>
+                </div>
+              </div>
 
               <div className="flex items-start gap-2 pt-3">
                 <input type="checkbox" id="showBookStatus" checked={form.showBookStatus} onChange={(e) => updateField('showBookStatus', e.target.checked)} className="mt-1" />
@@ -1752,6 +1788,18 @@ export function PlatformSettingsPage({ section = null }: { section?: PlatformSet
           </form>
         </CardContent>
       </Card>
+      )}
+
+      {section === 'monetization' && !isCreating && (
+        <div className="mt-4">
+          <MonetizationSettings />
+        </div>
+      )}
+
+      {section === 'donations' && !isCreating && (
+        <div className="mt-4">
+          <DonationSettings />
+        </div>
       )}
 
       {section === 'domain' && !isCreating && selectedPlatform && (

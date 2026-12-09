@@ -85,7 +85,7 @@ const setupLinks = [
     icon: Tag,
   },
   {
-    href: '/dashboard/donations',
+    href: '/dashboard/platform-settings/donations',
     title: 'Donasi Platform',
     description: 'Atur dukungan sukarela untuk operasional.',
     icon: Heart,

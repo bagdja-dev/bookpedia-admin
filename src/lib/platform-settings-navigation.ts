@@ -1,7 +1,9 @@
 import {
+  BadgeDollarSign,
   BookOpen,
   FileImage,
   Globe,
+  Heart,
   Megaphone,
   Palette,
   Search,
@@ -22,6 +24,8 @@ export type PlatformSettingsSection =
   | 'reader-rules'
   | 'content-protection'
   | 'chapter-content'
+  | 'monetization'
+  | 'donations'
   | 'adsense'
   | 'ads'
   | 'search-console'
@@ -75,6 +79,8 @@ export const PLATFORM_SETTINGS_NAV_GROUPS: readonly PlatformSettingsNavGroup[] =
     id: 'growth',
     label: 'Pertumbuhan & Pendapatan',
     items: [
+      { section: 'monetization', label: 'Monetisasi', icon: BadgeDollarSign, ownerOnly: true },
+      { section: 'donations', label: 'Donasi Platform', icon: Heart },
       { section: 'adsense', label: 'Google AdSense', icon: Megaphone },
       { section: 'ads', label: 'Iklan', icon: Megaphone },
       { section: 'search-console', label: 'Google Search Console', icon: Search },
