@@ -8,6 +8,7 @@ import {
   ChevronLeft,
   ChevronRight,
   RefreshCw,
+  Settings,
   Wallet,
   X,
 } from 'lucide-react';
@@ -202,16 +203,6 @@ export default function PlatformWalletPage() {
     return <LoadingSpinner label="Memuat wallet Platform…" />;
   }
 
-  if (loadError) {
-    return (
-      <ErrorState
-        title="Wallet Platform gagal dimuat"
-        description={loadError}
-        onRetry={() => void loadLedger()}
-      />
-    );
-  }
-
   const wallet = ledger?.wallet ?? null;
   const transactions = ledger?.transactions;
   const total = transactions?.meta.totalItems ?? 0;
@@ -219,11 +210,19 @@ export default function PlatformWalletPage() {
 
   return (
     <div className="space-y-6">
+      <Link href="/dashboard" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+        <ChevronLeft className="h-4 w-4" aria-hidden="true" /> Dashboard
+      </Link>
       <PageHeader
         title="Wallet Platform"
-        description={<>Saldo dan transaksi dari wallet Payment Service yang ditautkan ke <strong>{activePlatform.nama}</strong>.</>}
+        description={<>Saldo dan transaksi wallet penerima dana <strong>{activePlatform.nama}</strong>.</>}
         actions={
           <div className="flex flex-wrap gap-2">
+            <Button asChild variant="outline">
+              <Link href="/dashboard/wallet/settings">
+                <Settings className="h-4 w-4" /> Setting wallet
+              </Link>
+            </Button>
             <Button type="button" variant="outline" disabled={loading || !wallet || !!ledger?.walletError} onClick={() => {
               setTopupError(null);
               setTopupOpen(true);
@@ -246,7 +245,13 @@ export default function PlatformWalletPage() {
         </p>
       )}
 
-      {ledger?.walletError ? (
+      {loadError ? (
+        <ErrorState
+          title="Saldo wallet gagal dimuat"
+          description={loadError}
+          onRetry={() => void loadLedger()}
+        />
+      ) : ledger?.walletError ? (
         <Card>
           <CardHeader>
             <CardTitle>Wallet belum dapat digunakan</CardTitle>
@@ -258,12 +263,12 @@ export default function PlatformWalletPage() {
           <CardHeader>
             <CardTitle>Belum ada wallet yang ditautkan</CardTitle>
             <CardDescription>
-              Tautkan wallet organisasi tenant Platform terlebih dahulu untuk melihat saldo dan transaksinya.
+              Tautkan wallet organisasi pemilik Platform di Setting wallet untuk melihat saldo dan transaksinya.
             </CardDescription>
           </CardHeader>
           <CardContent>
             <Button asChild>
-              <Link href="/dashboard/platform-settings/owner-wallet">Atur wallet Platform</Link>
+              <Link href="/dashboard/wallet/settings">Buka Setting wallet</Link>
             </Button>
           </CardContent>
         </Card>

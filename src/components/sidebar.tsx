@@ -8,16 +8,14 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Heart,
-  BadgeDollarSign,
   History,
   LayoutDashboard,
   Library,
   PanelsTopLeft,
+  ShoppingBag,
   Tag,
   UserRound,
   Users,
-  Wallet,
   X,
   type LucideIcon,
 } from 'lucide-react';
@@ -67,12 +65,11 @@ const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
+    // Riwayat transaksi; pengaturannya ada di Platform Settings → Pertumbuhan & Pendapatan.
     id: 'growth',
     label: 'Pertumbuhan & Pendapatan',
     items: [
-      { href: '/dashboard/wallet', label: 'Wallet Platform', icon: Wallet, ownerOnly: true },
-      { href: '/dashboard/monetization', label: 'Monetisasi', icon: BadgeDollarSign, ownerOnly: true },
-      { href: '/dashboard/donations', label: 'Donasi Platform', icon: Heart },
+      { href: '/dashboard/monetization/orders', label: 'Order Monetisasi', icon: ShoppingBag, ownerOnly: true },
       { href: '/dashboard/donations/history', label: 'Riwayat Donasi', icon: History },
     ],
   },

@@ -19,7 +19,10 @@ import { LoadingSpinner } from '@/components/loading-spinner';
 import { PlatformBuildsSection } from '@/components/platform-builds-section';
 import { TermsAndConditionsEditor } from '@/components/terms-and-conditions-editor';
 import { EmptyState } from '@/components/admin/empty-state';
+import { ChapterTemplateEditor, DEFAULT_CHAPTER_TEMPLATE } from '@/components/admin/chapter-template-editor';
 import { PageHeader } from '@/components/admin/page-header';
+import { MonetizationSettings } from '@/components/monetization/monetization-settings';
+import { DonationSettings } from '@/components/donations/donation-settings';
 import { StatusBadge } from '@/components/admin/status-badge';
 import {
   DropdownMenu,
@@ -32,6 +35,7 @@ import {
 import { ACTIVE_PLATFORM_STORAGE_KEY, usePlatformContext } from '@/context/platform-context';
 import { ApiError, apiClient, slugify } from '@/lib/api-client';
 import { PLATFORM_SETTINGS_NAV_GROUPS, PLATFORM_SETTINGS_NAV_ITEMS, type PlatformSettingsSection } from '@/lib/platform-settings-navigation';
+import type { ChapterTemplateSection } from '@/lib/types';
 import type {
   CreatePlatformPayload,
   DomainVerificationResponse,
@@ -46,8 +50,6 @@ import type {
   CreateDisclaimerTemplatePayload,
   UpdateDisclaimerTemplatePayload,
   DeletedResponse,
-  InitializedOrganizationWallet,
-  PlatformOwnerWalletSettings,
 } from '@/lib/types';
 
 const DEFAULT_COLORS: PlatformColors = {
@@ -75,24 +77,67 @@ const AD_SLOT_FIELDS = [
   { key: 'chapterReader', label: 'Halaman baca: sebelum navigasi chapter' },
 ] as const;
 
+const CHAPTER_CONTENT_FEATURES = [
+  {
+    key: 'enableChapterImage',
+    label: 'Gambar',
+    description: 'Penulis dapat mengunggah gambar ke isi Chapter (maks 5MB, wajib teks alternatif). Gambar dari situs lain tidak diterima.',
+  },
+  {
+    key: 'enableChapterTable',
+    label: 'Tabel',
+    description: 'Penulis dapat menyisipkan tabel, mis. matriks atau worksheet. Di layar kecil tabel bisa digeser ke samping.',
+  },
+  {
+    key: 'enableChapterStructure',
+    label: 'Struktur bab',
+    description: 'Template anatomi bab, navigasi antarbagian untuk pembaca, kotak berlabel (Fakta, Data, Pengalaman, Asumsi, Opini, Simulasi, Peringatan), dan daftar referensi di akhir Chapter.',
+  },
+  {
+    key: 'enableChapterAttachment',
+    label: 'Lampiran file',
+    description: 'Penulis dapat melampirkan file unduhan (PDF, Word, Excel, PowerPoint, CSV; maks 20MB). File disimpan privat dan hanya bisa diunduh pembaca yang boleh membaca Chapter-nya.',
+  },
+  {
+    key: 'enableInteractiveBlock',
+    label: 'Blok interaktif',
+    description: 'Penulis dapat menyisipkan checklist, isian, worksheet, unggah bukti, dan Tugas Lapangan. Isian pembaca pribadi dan terkumpul di Workbook mereka; penulis hanya menerima tugas yang dikirim pembaca.',
+  },
+  {
+    key: 'enableChapterVideo',
+    label: 'Video',
+    description: 'Penulis dapat mengunggah video MP4/WebM (maks 200MB, disimpan privat dan hanya bisa diputar pembaca yang boleh membaca Chapter-nya) dan menyematkan video YouTube.',
+  },
+  {
+    key: 'enableChapterLink',
+    label: 'Tautan',
+    description: 'Penulis dapat menautkan teks ke alamat https atau email. Tautan dibuka di tab baru.',
+  },
+] as const;
+
 const SECTION_UPDATE_FIELDS: Record<PlatformSettingsSection, readonly (keyof UpdatePlatformPayload)[]> = {
   identity: ['nama', 'slug', 'tagline', 'motto', 'logoUrl', 'faviconUrl', 'notificationSoundUrl', 'loginBackgroundUrl', 'rendererKey'],
   'reader-colors': ['colors'],
   studio: ['studioEditMode'],
   adsense: ['adsensePublisherId'],
   'author-access': ['lockStudio'],
-  'reader-rules': ['maxFreeChapters', 'showBookStatus', 'enableDisclaimer', 'maxTagsPerBook', 'enableRating', 'ratingMode', 'enableLike', 'enableComment', 'enableShare', 'chapterPreviewMaxChars'],
+  'reader-rules': ['maxFreeChapters', 'allowManualFreeChapter', 'showBookStatus', 'enableDisclaimer', 'maxTagsPerBook', 'enableRating', 'ratingMode', 'enableLike', 'enableComment', 'enableShare', 'chapterPreviewMaxChars'],
   'content-protection': ['blockContentCopy', 'copyAttributionEnabled', 'copyAttributionMaxChars'],
+  monetization: [],
+  donations: [],
+  'chapter-content': ['enableChapterImage', 'enableChapterTable', 'enableChapterLink', 'enableChapterStructure', 'enableChapterAttachment', 'enableInteractiveBlock', 'enableChapterVideo', 'chapterTemplate'],
   seo: ['seoSiteTitleSuffix', 'seoDefaultH1', 'seoDefaultTitle', 'seoDefaultDescription', 'seoDefaultOgTitle', 'seoDefaultOgDescription', 'seoDefaultOgType', 'seoPrefix', 'seoSuffix'],
   legal: ['aboutContent', 'termsAndConditions', 'privacyPolicy'],
   typography: ['readingTypography'],
   ads: ['adSlots'],
   contact: ['contactPhone', 'contactWhatsapp', 'contactEmail'],
-  'owner-wallet': [],
   'search-console': ['searchConsoleVerificationFilename', 'searchConsoleVerificationContent'],
   android: ['playStoreUrl', 'androidPackageName', 'androidSha256CertFingerprints'],
   domain: [],
 };
+
+/** Section dengan form/aksi sendiri — dirender di luar form Platform, tanpa tombol Simpan Platform. */
+const STANDALONE_SECTIONS: readonly PlatformSettingsSection[] = ['domain', 'monetization', 'donations'];
 
 const SECTION_DESCRIPTIONS: Record<PlatformSettingsSection, string> = {
   identity: 'Kelola nama, alamat, aset brand, dan identitas publik Platform.',
@@ -102,12 +147,14 @@ const SECTION_DESCRIPTIONS: Record<PlatformSettingsSection, string> = {
   'author-access': 'Atur pendaftaran dan akses penulis pada Studio.',
   'reader-rules': 'Kelola aturan akses chapter, status cerita, rating, dan interaksi pembaca.',
   'content-protection': 'Atur perlindungan ringan dan atribusi konten Chapter.',
+  'chapter-content': 'Pilih jenis media yang boleh dipakai penulis di isi Chapter.',
+  monetization: 'Atur penjualan langganan & Book oleh Studio, persen penulis, dan pantau order.',
+  donations: 'Atur dukungan sukarela untuk biaya operasional Platform. Donasi ini bukan untuk penulis atau buku tertentu.',
   seo: 'Atur template metadata SEO untuk halaman publik Platform.',
   legal: 'Kelola halaman Tentang, kebijakan legal, dan template disclaimer.',
   typography: 'Atur font dan keterbacaan isi Chapter.',
   ads: 'Kelola slot iklan yang ditampilkan pada reader.',
   contact: 'Atur informasi kontak yang tampil di halaman publik.',
-  'owner-wallet': 'Kelola wallet organisasi penerima donasi Platform.',
   'search-console': 'Masukkan file verifikasi Google Search Console.',
   android: 'Kelola konfigurasi aplikasi Android, Android App Links, build, dan keystore.',
   domain: 'Simpan dan verifikasi domain kustom untuk Platform.',
@@ -135,6 +182,7 @@ interface FormState {
   studioEditMode: StudioEditMode;
   rendererKey: string;
   maxFreeChapters: string;
+  allowManualFreeChapter: boolean;
   showBookStatus: boolean;
   enableDisclaimer: boolean;
   maxTagsPerBook: string;
@@ -151,6 +199,14 @@ interface FormState {
   enableComment: boolean;
   enableShare: boolean;
   blockContentCopy: boolean;
+  enableChapterImage: boolean;
+  enableChapterTable: boolean;
+  enableChapterLink: boolean;
+  enableChapterStructure: boolean;
+  enableChapterAttachment: boolean;
+  enableInteractiveBlock: boolean;
+  enableChapterVideo: boolean;
+  chapterTemplate: ChapterTemplateSection[];
   copyAttributionEnabled: boolean;
   copyAttributionMaxChars: string;
   chapterPreviewMaxChars: string;
@@ -187,6 +243,7 @@ const EMPTY_FORM: FormState = {
   studioEditMode: 'auto',
   rendererKey: 'reader',
   maxFreeChapters: '0',
+  allowManualFreeChapter: false,
   showBookStatus: true,
   enableDisclaimer: true,
   maxTagsPerBook: '5',
@@ -202,6 +259,14 @@ const EMPTY_FORM: FormState = {
   enableComment: true,
   enableShare: true,
   blockContentCopy: false,
+  enableChapterImage: false,
+  enableChapterTable: false,
+  enableChapterLink: false,
+  enableChapterStructure: false,
+  enableChapterAttachment: false,
+  enableInteractiveBlock: false,
+  enableChapterVideo: false,
+  chapterTemplate: DEFAULT_CHAPTER_TEMPLATE,
   copyAttributionEnabled: true,
   copyAttributionMaxChars: '200',
   chapterPreviewMaxChars: '400',
@@ -239,6 +304,7 @@ function platformToForm(platform: Platform): FormState {
     studioEditMode: platform.studioEditMode ?? 'auto',
     rendererKey: platform.rendererKey || 'reader',
     maxFreeChapters: String(platform.maxFreeChapters ?? 0),
+    allowManualFreeChapter: platform.allowManualFreeChapter ?? false,
     showBookStatus: platform.showBookStatus ?? true,
     enableDisclaimer: platform.enableDisclaimer ?? true,
     maxTagsPerBook: String(platform.maxTagsPerBook ?? 5),
@@ -254,6 +320,14 @@ function platformToForm(platform: Platform): FormState {
     enableComment: platform.enableComment ?? true,
     enableShare: platform.enableShare ?? true,
     blockContentCopy: platform.blockContentCopy ?? false,
+    enableChapterImage: platform.enableChapterImage ?? false,
+    enableChapterTable: platform.enableChapterTable ?? false,
+    enableChapterLink: platform.enableChapterLink ?? false,
+    enableChapterStructure: platform.enableChapterStructure ?? false,
+    enableChapterAttachment: platform.enableChapterAttachment ?? false,
+    enableInteractiveBlock: platform.enableInteractiveBlock ?? false,
+    enableChapterVideo: platform.enableChapterVideo ?? false,
+    chapterTemplate: platform.chapterTemplate?.length ? platform.chapterTemplate : DEFAULT_CHAPTER_TEMPLATE,
     copyAttributionEnabled: platform.copyAttributionEnabled ?? true,
     copyAttributionMaxChars: String(platform.copyAttributionMaxChars ?? 200),
     chapterPreviewMaxChars: String(platform.chapterPreviewMaxChars ?? 400),
@@ -348,15 +422,6 @@ export function PlatformSettingsPage({ section = null }: { section?: PlatformSet
   const [editingTemplateId, setEditingTemplateId] = useState<string | null>(null);
   const [templateForm, setTemplateForm] = useState<{ nama: string; content: string; isActive: boolean; isDefault: boolean }>({ nama: '', content: '', isActive: true, isDefault: false });
   const [templateSubmitting, setTemplateSubmitting] = useState(false);
-  const [ownerWalletSettings, setOwnerWalletSettings] = useState<PlatformOwnerWalletSettings | null>(null);
-  const [ownerWalletLoading, setOwnerWalletLoading] = useState(false);
-  const [ownerWalletSubmitting, setOwnerWalletSubmitting] = useState(false);
-  const [initializingOwnerWallet, setInitializingOwnerWallet] = useState(false);
-  const [initializedOwnerWallet, setInitializedOwnerWallet] = useState<{
-    platformId: string;
-    wallet: InitializedOrganizationWallet;
-  } | null>(null);
-  const [ownerOrganizationSlug, setOwnerOrganizationSlug] = useState('');
   const [ownerOrgId, setOwnerOrgId] = useState('');
 
   // Domain custom belum ada di form Platform (kolom `domain` di-set lewat
@@ -448,33 +513,6 @@ export function PlatformSettingsPage({ section = null }: { section?: PlatformSet
     };
   }, [selectedPlatform?.id]);
 
-  useEffect(() => {
-    if (!selectedPlatform || !isOwner) {
-      setOwnerWalletSettings(null);
-      setOwnerOrganizationSlug('');
-      return;
-    }
-
-    let cancelled = false;
-    setOwnerWalletLoading(true);
-    apiClient<PlatformOwnerWalletSettings>(`/platforms/${selectedPlatform.id}/owner-wallet`)
-      .then((settings) => {
-        if (cancelled) return;
-        setOwnerWalletSettings(settings);
-        setOwnerOrganizationSlug(settings.selectedOrgSlug ?? '');
-      })
-      .catch((error) => {
-        if (!cancelled) toast.error(error instanceof Error ? error.message : 'Gagal memuat wallet pemilik Platform.');
-      })
-      .finally(() => {
-        if (!cancelled) setOwnerWalletLoading(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [selectedPlatform?.id, isOwner]);
-
   function updateField<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((prev) => {
       const next = { ...prev, [key]: value };
@@ -513,6 +551,7 @@ export function PlatformSettingsPage({ section = null }: { section?: PlatformSet
         studioEditMode: form.studioEditMode,
         rendererKey: form.rendererKey.trim() || 'reader',
         maxFreeChapters: Math.max(0, Number(form.maxFreeChapters) || 0),
+        allowManualFreeChapter: form.allowManualFreeChapter,
         showBookStatus: form.showBookStatus,
         enableDisclaimer: form.enableDisclaimer,
         maxTagsPerBook: Math.max(0, Number(form.maxTagsPerBook) || 0),
@@ -522,6 +561,16 @@ export function PlatformSettingsPage({ section = null }: { section?: PlatformSet
         enableComment: form.enableComment,
         enableShare: form.enableShare,
         blockContentCopy: form.blockContentCopy,
+        enableChapterImage: form.enableChapterImage,
+        enableChapterTable: form.enableChapterTable,
+        enableChapterLink: form.enableChapterLink,
+        enableChapterStructure: form.enableChapterStructure,
+        enableChapterAttachment: form.enableChapterAttachment,
+        enableInteractiveBlock: form.enableInteractiveBlock,
+        enableChapterVideo: form.enableChapterVideo,
+        chapterTemplate: form.chapterTemplate
+          .map((item) => ({ title: item.title.trim(), hint: item.hint.trim() }))
+          .filter((item) => item.title),
         copyAttributionEnabled: form.copyAttributionEnabled,
         copyAttributionMaxChars: Math.min(2000, Math.max(20, Math.round(Number(form.copyAttributionMaxChars)) || 200)),
         chapterPreviewMaxChars: Math.min(2000, Math.max(100, Math.round(Number(form.chapterPreviewMaxChars)) || 400)),
@@ -615,53 +664,6 @@ export function PlatformSettingsPage({ section = null }: { section?: PlatformSet
       toast.error(err instanceof ApiError ? err.message : 'Gagal menyimpan domain.');
     } finally {
       setSubmitting(false);
-    }
-  }
-
-  async function handleAssignOwnerWallet() {
-    if (!selectedPlatform || !ownerOrganizationSlug) return;
-    setOwnerWalletSubmitting(true);
-    try {
-      const settings = await apiClient<PlatformOwnerWalletSettings>(`/platforms/${selectedPlatform.id}/owner-wallet`, { method: 'PUT', body: JSON.stringify({ orgSlug: ownerOrganizationSlug }) });
-      setOwnerWalletSettings(settings);
-      setOwnerOrganizationSlug(settings.selectedOrgSlug ?? '');
-      toast.success('Wallet organisasi berhasil ditautkan ke Platform.');
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Gagal menautkan wallet organisasi.');
-    } finally {
-      setOwnerWalletSubmitting(false);
-    }
-  }
-
-  async function handleInitializeOwnerWallet() {
-    if (!selectedPlatform) return;
-    setInitializingOwnerWallet(true);
-    try {
-      const wallet = await apiClient<InitializedOrganizationWallet>(
-        `/platforms/${selectedPlatform.id}/owner-wallet/initialize`,
-        { method: 'POST' },
-      );
-      setInitializedOwnerWallet({ platformId: selectedPlatform.id, wallet });
-      toast.success('Wallet IDR organisasi berhasil disiapkan.');
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Gagal menyiapkan wallet organisasi.');
-    } finally {
-      setInitializingOwnerWallet(false);
-    }
-  }
-
-  async function handleClearOwnerWallet() {
-    if (!selectedPlatform || !window.confirm('Lepaskan wallet penerima dari Platform ini?')) return;
-    setOwnerWalletSubmitting(true);
-    try {
-      await apiClient(`/platforms/${selectedPlatform.id}/owner-wallet`, { method: 'DELETE' });
-      setOwnerWalletSettings((current) => (current ? { ...current, ownerWalletId: null } : current));
-      setOwnerOrganizationSlug('');
-      toast.success('Wallet penerima dilepaskan dari Platform.');
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Gagal melepaskan wallet.');
-    } finally {
-      setOwnerWalletSubmitting(false);
     }
   }
 
@@ -813,7 +815,8 @@ export function PlatformSettingsPage({ section = null }: { section?: PlatformSet
   if (sectionConfig && 'ownerOnly' in sectionConfig && sectionConfig.ownerOnly && !isOwner) {
     return <EmptyState title="Pengaturan khusus Owner" description="Hanya Owner Platform yang dapat mengakses pengaturan ini." />;
   }
-  const isPlatformFormSection = section !== 'domain';
+  // Section ini punya form/aksi sendiri, bukan bagian dari form Platform.
+  const isPlatformFormSection = !STANDALONE_SECTIONS.includes(section);
   const sectionCanSave = SECTION_UPDATE_FIELDS[section].length > 0;
   const showSection = (sectionName: PlatformSettingsSection) => section === sectionName;
 
@@ -825,10 +828,12 @@ export function PlatformSettingsPage({ section = null }: { section?: PlatformSet
           description={sectionDescription}
           actions={
             <>
-              <StatusBadge
-                label={isUploadingAsset ? 'Upload berlangsung' : formIsDirty ? 'Draft belum disimpan' : 'Form tersimpan'}
-                tone={isUploadingAsset || formIsDirty ? 'warning' : 'success'}
-              />
+              {isPlatformFormSection && (
+                <StatusBadge
+                  label={isUploadingAsset ? 'Upload berlangsung' : formIsDirty ? 'Draft belum disimpan' : 'Form tersimpan'}
+                  tone={isUploadingAsset || formIsDirty ? 'warning' : 'success'}
+                />
+              )}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button type="button" variant="outline" className="gap-2">
@@ -995,9 +1000,10 @@ export function PlatformSettingsPage({ section = null }: { section?: PlatformSet
                   className="flex h-9 w-full max-w-md rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm"
                 >
                   <option value="auto">Auto save (simpan otomatis setelah berhenti mengetik)</option>
+                  <option value="both">Auto save + tombol Simpan</option>
                   <option value="manual">Manual (klik Edit lalu Simpan)</option>
                 </select>
-                <p className="text-xs text-muted-foreground">Mode Manual membuka Chapter dalam keadaan baca saja. Penulis harus klik Edit dan Simpan untuk menyimpan perubahan.</p>
+                <p className="text-xs text-muted-foreground">Mode Manual membuka Chapter dalam keadaan baca saja. Penulis harus klik Edit dan Simpan untuk menyimpan perubahan. Mode Auto save + tombol Simpan tetap menyimpan otomatis, dan penulis juga bisa klik Simpan kapan saja untuk menyimpan saat itu juga.</p>
               </div>
             </div>
             )}
@@ -1060,6 +1066,25 @@ export function PlatformSettingsPage({ section = null }: { section?: PlatformSet
                 Jumlah Chapter pertama tiap Book (di Platform ini) yang bisa dibaca TANPA login — untuk SEO & memberi calon pembaca &ldquo;coba baca&rdquo; sebelum daftar.{' '}
                 <strong>Isi 0 = SEMUA Chapter gratis</strong> (bukan &ldquo;nol Chapter gratis&rdquo;). Penulis bisa override nilai ini per-Book (harus 0 atau lebih besar dari nilai di sini).
               </p>
+
+              <div className="flex items-start gap-2 pt-3">
+                <input
+                  type="checkbox"
+                  id="allowManualFreeChapter"
+                  checked={form.allowManualFreeChapter}
+                  onChange={(e) => updateField('allowManualFreeChapter', e.target.checked)}
+                  className="mt-1"
+                />
+                <div>
+                  <Label htmlFor="allowManualFreeChapter">Penulis boleh menggratiskan chapter tertentu</Label>
+                  <p className="text-xs text-muted-foreground">
+                    Penulis bisa menandai chapter mana pun di luar batas di atas sebagai gratis, misalnya sebagai cuplikan
+                    untuk chapter berbayar sesudahnya. Kalau dinonaktifkan, status gratis dihitung{' '}
+                    <strong>hanya dari Maximum Free Chapter</strong>. Tanda yang sudah dibuat penulis diabaikan tapi tidak
+                    dihapus, jadi pilihan mereka kembali berlaku saat diaktifkan lagi.
+                  </p>
+                </div>
+              </div>
 
               <div className="flex items-start gap-2 pt-3">
                 <input type="checkbox" id="showBookStatus" checked={form.showBookStatus} onChange={(e) => updateField('showBookStatus', e.target.checked)} className="mt-1" />
@@ -1174,6 +1199,45 @@ export function PlatformSettingsPage({ section = null }: { section?: PlatformSet
                   Kalau Like, Comment, dan Share ketiganya dinonaktifkan, seluruh bar disembunyikan total di halaman baca (tidak ada elemen lain yang dipertahankan sendirian).
                 </p>
               </div>
+            </div>
+            )}
+
+            {showSection('chapter-content') && (
+            <div className="space-y-3 border-t pt-4">
+              <div>
+                <Label>Konten Chapter</Label>
+                <p className="text-xs text-muted-foreground">
+                  Semua nonaktif secara default. Bila sebuah fitur dimatikan setelah terlanjur dipakai, isi yang sudah ada tetap tampil untuk pembaca, tetapi penulis hanya bisa menghapusnya — tidak bisa mengubah atau menambah yang baru.
+                </p>
+              </div>
+
+              {CHAPTER_CONTENT_FEATURES.map((feature) => (
+                <div key={feature.key} className="flex items-start gap-2">
+                  <input
+                    type="checkbox"
+                    id={feature.key}
+                    checked={form[feature.key]}
+                    onChange={(e) => updateField(feature.key, e.target.checked)}
+                    className="mt-1"
+                  />
+                  <div>
+                    <Label htmlFor={feature.key}>{feature.label}</Label>
+                    <p className="text-xs text-muted-foreground">{feature.description}</p>
+                  </div>
+                </div>
+              ))}
+
+              {form.enableChapterStructure && (
+                <div className="space-y-2 border-t pt-4">
+                  <div>
+                    <Label>Template anatomi bab</Label>
+                    <p className="text-xs text-muted-foreground">
+                      Penulis bisa menyisipkan template ini dari editor Chapter: setiap bagian menjadi judul (H2) beserta petunjuknya. Judul bagian juga menjadi navigasi untuk pembaca.
+                    </p>
+                  </div>
+                  <ChapterTemplateEditor value={form.chapterTemplate} onChange={(value) => updateField('chapterTemplate', value)} disabled={submitting} />
+                </div>
+              )}
             </div>
             )}
 
@@ -1610,84 +1674,6 @@ export function PlatformSettingsPage({ section = null }: { section?: PlatformSet
             </div>
             )}
 
-            {section === 'owner-wallet' && !isCreating && isOwner && (
-              <div className="space-y-4 border-t pt-4">
-                <div>
-                  <Label>Wallet penerima donasi Platform</Label>
-                  <p className="text-xs text-muted-foreground">
-                    Siapkan wallet IDR organisasi tanpa mengubah tujuan donasi. Untuk menerima donasi ke wallet ini, tautkan secara terpisah di bawah.
-                  </p>
-                </div>
-                {ownerWalletLoading ? (
-                  <p className="text-sm text-muted-foreground">Memuat organisasi dan wallet…</p>
-                ) : (
-                  <>
-                    {ownerOrganizationSlug && (
-                      <p className="text-xs text-muted-foreground">
-                        Organisasi tenant:{' '}
-                        {ownerWalletSettings?.organizations.find((organization) => organization.orgId === ownerOrganizationSlug)?.name ??
-                          ownerOrganizationSlug}
-                      </p>
-                    )}
-                    {ownerWalletSettings?.walletError && (
-                      <p
-                        role="alert"
-                        className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"
-                      >
-                        {ownerWalletSettings.walletError}
-                      </p>
-                    )}
-                    {ownerWalletSettings?.ownerWalletId ? (
-                      <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border p-3">
-                        <div className="min-w-0">
-                          <p className="text-sm font-medium">
-                            {ownerWalletSettings.walletError ? 'Wallet tertaut saat ini' : 'Wallet penerima donasi'}
-                          </p>
-                          {ownerWalletSettings.selectedOrgSlug && (
-                            <p className="text-xs text-muted-foreground">
-                              Organisasi:{' '}
-                              {ownerWalletSettings.organizations.find((organization) => organization.orgId === ownerWalletSettings.selectedOrgSlug)?.name ?? ownerWalletSettings.selectedOrgSlug}
-                            </p>
-                          )}
-                          <p className="break-all font-mono text-xs text-muted-foreground">{ownerWalletSettings.ownerWalletId}</p>
-                        </div>
-                        <Button type="button" variant="outline" size="sm" onClick={handleClearOwnerWallet} disabled={ownerWalletSubmitting}>
-                          Lepaskan wallet
-                        </Button>
-                      </div>
-                    ) : (
-                      <p className="text-sm text-muted-foreground">Belum ada wallet penerima yang ditautkan.</p>
-                    )}
-
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={handleInitializeOwnerWallet}
-                      disabled={!ownerOrganizationSlug || ownerWalletSubmitting || initializingOwnerWallet}
-                    >
-                      {initializingOwnerWallet ? 'Menyiapkan wallet…' : 'Inisialisasi wallet IDR'}
-                    </Button>
-
-                    {initializedOwnerWallet?.platformId === selectedPlatform.id && (
-                      <p role="status" className="break-all rounded-md border p-3 text-xs text-muted-foreground">
-                        Wallet IDR organisasi siap digunakan ({initializedOwnerWallet.wallet.currencyCode}):{' '}
-                        <span className="font-mono">{initializedOwnerWallet.wallet.walletId}</span>
-                      </p>
-                    )}
-
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={handleAssignOwnerWallet}
-                      disabled={!ownerOrganizationSlug || ownerWalletSubmitting || initializingOwnerWallet}
-                    >
-                      {ownerWalletSubmitting ? 'Menyimpan…' : 'Buat dan tautkan untuk donasi'}
-                    </Button>
-                  </>
-                )}
-              </div>
-            )}
-
             {showSection('search-console') && !isCreating && (
               <div className="space-y-3 border-t pt-4">
                 <div>
@@ -1802,6 +1788,18 @@ export function PlatformSettingsPage({ section = null }: { section?: PlatformSet
           </form>
         </CardContent>
       </Card>
+      )}
+
+      {section === 'monetization' && !isCreating && (
+        <div className="mt-4">
+          <MonetizationSettings />
+        </div>
+      )}
+
+      {section === 'donations' && !isCreating && (
+        <div className="mt-4">
+          <DonationSettings />
+        </div>
       )}
 
       {section === 'domain' && !isCreating && selectedPlatform && (

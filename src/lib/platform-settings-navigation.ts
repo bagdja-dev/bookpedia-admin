@@ -1,5 +1,7 @@
 import {
+  BadgeDollarSign,
   BookOpen,
+  FileImage,
   Globe,
   Heart,
   Megaphone,
@@ -21,9 +23,11 @@ export type PlatformSettingsSection =
   | 'author-access'
   | 'reader-rules'
   | 'content-protection'
+  | 'chapter-content'
+  | 'monetization'
+  | 'donations'
   | 'adsense'
   | 'ads'
-  | 'owner-wallet'
   | 'search-console'
   | 'android'
   | 'domain'
@@ -59,6 +63,7 @@ export const PLATFORM_SETTINGS_NAV_GROUPS: readonly PlatformSettingsNavGroup[] =
     label: 'Konten & Katalog',
     items: [
       { section: 'seo', label: 'SEO', icon: Search },
+      { section: 'chapter-content', label: 'Konten Chapter', icon: FileImage },
     ],
   },
   {
@@ -74,9 +79,10 @@ export const PLATFORM_SETTINGS_NAV_GROUPS: readonly PlatformSettingsNavGroup[] =
     id: 'growth',
     label: 'Pertumbuhan & Pendapatan',
     items: [
+      { section: 'monetization', label: 'Monetisasi', icon: BadgeDollarSign, ownerOnly: true },
+      { section: 'donations', label: 'Donasi Platform', icon: Heart },
       { section: 'adsense', label: 'Google AdSense', icon: Megaphone },
       { section: 'ads', label: 'Iklan', icon: Megaphone },
-      { section: 'owner-wallet', label: 'Wallet donasi', icon: Heart, ownerOnly: true },
       { section: 'search-console', label: 'Google Search Console', icon: Search },
     ],
   },

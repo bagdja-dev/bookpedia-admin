@@ -12,6 +12,10 @@ export default async function PlatformSettingsSectionPage({
   if (section === 'android-links' || section === 'builds') {
     redirect('/dashboard/platform-settings/android');
   }
+  // Wallet Setting dipindah ke /dashboard/wallet/settings (Dashboard → kartu saldo → Setting wallet).
+  if (section === 'owner-wallet') {
+    redirect('/dashboard/wallet/settings');
+  }
   if (!isPlatformSettingsSection(section)) notFound();
 
   return <PlatformSettingsPage section={section} />;

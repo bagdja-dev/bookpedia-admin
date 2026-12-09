@@ -7,7 +7,8 @@
 
 /** Fase 7 — grain rating: "book" = satu rating per Book, "chapter" = rating terpisah tiap Chapter (diagregasi ke Book saat ditampilkan). */
 export type RatingMode = 'book' | 'chapter';
-export type StudioEditMode = 'auto' | 'manual';
+/** `both` = auto save + tombol Simpan tampil bersamaan. */
+export type StudioEditMode = 'auto' | 'manual' | 'both';
 
 export type DonationLocation = 'home' | 'book_detail' | 'chapter_end' | 'footer' | 'reader_menu';
 
@@ -205,6 +206,8 @@ export interface Platform {
   updatedAt: string;
   /** Fase 5 (SEO) — jumlah Chapter pertama tiap Book yang bisa dibaca tanpa login. 0 = SEMUA Chapter gratis (bukan "nol Chapter gratis"). */
   maxFreeChapters: number;
+  /** Penulis boleh menggratiskan chapter tertentu di luar batas (cuplikan). OFF = hanya maxFreeChapters. */
+  allowManualFreeChapter: boolean;
   /** Tampilkan badge status cerita (draft/ongoing/completed) di halaman publik. Tidak mempengaruhi Studio. */
   showBookStatus: boolean;
   /** Tampilkan disclaimer pada halaman detail Book publik Platform ini. */
@@ -235,6 +238,22 @@ export interface Platform {
   enableShare: boolean;
   /** Perlindungan konten — blok klik kanan + salin/potong di isi Chapter. */
   blockContentCopy: boolean;
+  /** Konten Chapter — gambar diizinkan di isi Chapter (default false). */
+  enableChapterImage: boolean;
+  /** Konten Chapter — tabel diizinkan di isi Chapter (default false). */
+  enableChapterTable: boolean;
+  /** Konten Chapter — tautan diizinkan di isi Chapter (default false). */
+  enableChapterLink: boolean;
+  /** Konten Chapter fase 2 — template bab, navigasi bagian, callout, referensi. */
+  enableChapterStructure: boolean;
+  /** Konten Chapter fase 2 — lampiran file unduhan (privat). */
+  enableChapterAttachment: boolean;
+  /** Konten Chapter fase 3 — blok interaktif, Workbook pembaca, Tugas Pembaca. */
+  enableInteractiveBlock: boolean;
+  /** Konten Chapter fase 4 — video unggahan (privat) & embed YouTube. */
+  enableChapterVideo: boolean;
+  /** Template anatomi bab efektif (default 8 bagian bila belum diatur). */
+  chapterTemplate: ChapterTemplateSection[];
   /** Perlindungan konten — atribusi (potongan + tautan sumber) saat isi Chapter disalin. */
   copyAttributionEnabled: boolean;
   /** Panjang maksimal potongan yang tersalin (20–2000). */
@@ -272,6 +291,16 @@ export interface PlatformOwnerWalletSettings {
   walletError?: string;
   selectedOrgSlug?: string;
   organizations: PlatformOwnerOrganization[];
+}
+
+export interface TransferPlatformOrganizationResponse {
+  platformId: string;
+  previousOrgId: string | null;
+  ownerOrgId: string;
+  ownerOrgSlug: string;
+  ownerOrgName: string;
+  ownerWalletId: string;
+  monetizationTenantSynced: boolean;
 }
 
 export interface InitializedOrganizationWallet {
@@ -430,6 +459,7 @@ export interface CreatePlatformPayload {
   adSlots?: PlatformAdSlots;
   adsensePublisherId?: string | null;
   maxFreeChapters?: number;
+  allowManualFreeChapter?: boolean;
   showBookStatus?: boolean;
   enableDisclaimer?: boolean;
   maxTagsPerBook?: number;
@@ -439,6 +469,14 @@ export interface CreatePlatformPayload {
   enableComment?: boolean;
   enableShare?: boolean;
   blockContentCopy?: boolean;
+  enableChapterImage?: boolean;
+  enableChapterTable?: boolean;
+  enableChapterLink?: boolean;
+  enableChapterStructure?: boolean;
+  enableChapterAttachment?: boolean;
+  enableInteractiveBlock?: boolean;
+  enableChapterVideo?: boolean;
+  chapterTemplate?: ChapterTemplateSection[] | null;
   copyAttributionEnabled?: boolean;
   copyAttributionMaxChars?: number;
   chapterPreviewMaxChars?: number;
@@ -497,6 +535,7 @@ export interface UpdatePlatformPayload {
   adSlots?: PlatformAdSlots;
   isActive?: boolean;
   maxFreeChapters?: number;
+  allowManualFreeChapter?: boolean;
   showBookStatus?: boolean;
   enableDisclaimer?: boolean;
   maxTagsPerBook?: number;
@@ -513,6 +552,14 @@ export interface UpdatePlatformPayload {
   enableComment?: boolean;
   enableShare?: boolean;
   blockContentCopy?: boolean;
+  enableChapterImage?: boolean;
+  enableChapterTable?: boolean;
+  enableChapterLink?: boolean;
+  enableChapterStructure?: boolean;
+  enableChapterAttachment?: boolean;
+  enableInteractiveBlock?: boolean;
+  enableChapterVideo?: boolean;
+  chapterTemplate?: ChapterTemplateSection[] | null;
   copyAttributionEnabled?: boolean;
   copyAttributionMaxChars?: number;
   chapterPreviewMaxChars?: number;
@@ -811,4 +858,10 @@ export interface ContentOrderReportPage {
   total: number;
   page: number;
   limit: number;
+}
+
+/** Satu bagian template anatomi bab (Pengaturan Platform → Konten Chapter). */
+export interface ChapterTemplateSection {
+  title: string;
+  hint: string;
 }
